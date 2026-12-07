@@ -1,41 +1,125 @@
 # DELETE
 
-As the name suggests, the `DELETE` statement would remove data from your database.
+`DELETE` removes rows from a table. It uses the same `WHERE` clause as `SELECT` and `UPDATE`, and it has the same danger: without `WHERE`, it removes every row.
 
-The syntax is as follows:
+The examples change the `shop` data and assume you start from the original sample data. When you are done, run `sample-db.sql` again to get all the rows back.
 
-```sql
-DELETE FROM users WHERE id=5;
-```
+## Delete rows with WHERE
 
-The output should indicate that 1 row was affected:
-
-```
-Query OK, 1 row affected (0.01 sec)
-```
-
-> Important: Just like the `UPDATE` statement, if you don't specify a `WHERE` clause, all of the entries from the table will be affected, meaning that all of your users will be deleted. So, it is critical to always add a `WHERE` clause when executing a `DELETE` statement.
+The HD Webcam (id 10) was never ordered. Remove it from the shop:
 
 ```sql
-DELETE FROM users;
+DELETE FROM products WHERE id = 10;
 ```
 
-The output should indicate (where x is the number of tuples in the table):
+```text
+DELETE 1
 ```
-Query OK, x row(s) affected (0.047 sec)
-```
 
-Similar to the Linux `rm` command, when you use the `DELETE` statement, the data would be gone permanently, and the only way to recover your data would be by restoring a backup.
+As with `UPDATE`, psql shows how many rows were removed, and `DELETE 0` means nothing matched.
 
-## Delete from another table
+`DELETE FROM products;` with no `WHERE` would try to remove every product. Use the same habit as in the last chapter: run a `SELECT` with your `WHERE` first, and only then change `SELECT` to `DELETE`. A deleted row is gone. The only way to get it back is a backup (see the chapter on backups) or a transaction you have not committed yet (chapter 20).
 
-As we saw in the two precedents sections you can `INSERT` or `UPDPATE` tables rows based on other table data. You can do the same for the `DELETE`.
+## See what you deleted with RETURNING
 
-For example, if you want to delete the records from the `users` table if the corresponding prospect has been disabled, you could do it this way:
+`RETURNING` shows the rows that were removed. Lucia Rossi has no orders, so you can delete her account:
 
 ```sql
-delete users
-from users, prospect_users
-where users.username = prospect_users.username
-and NOT prospect_users.active
+DELETE FROM customers WHERE id = 8 RETURNING name, email;
 ```
+
+```text
+    name     |       email       
+-------------+-------------------
+ Lucia Rossi | lucia@example.com
+(1 row)
+
+DELETE 1
+```
+
+## Foreign keys protect related rows
+
+Alex Doe (id 1) has three orders. The `orders.customer_id` column is a foreign key that points to `customers.id`, so PostgreSQL does not let you delete him:
+
+```sql
+DELETE FROM customers WHERE id = 1;
+```
+
+```text
+ERROR:  update or delete on table "customers" violates foreign key constraint "orders_customer_id_fkey" on table "orders"
+DETAIL:  Key (id)=(1) is still referenced from table "orders".
+```
+
+Without this check, his orders would point to a customer who does not exist. To delete him you would first have to delete his orders. Products work the same way: you cannot delete a product that appears in `order_items`.
+
+Deleting an order works differently. The `order_items.order_id` foreign key was created with `ON DELETE CASCADE`, so when you delete an order, PostgreSQL deletes its items too. Order 6 was cancelled and has one item:
+
+```sql
+SELECT order_id, product_id, quantity FROM order_items WHERE order_id = 6;
+```
+
+```text
+ order_id | product_id | quantity 
+----------+------------+----------
+        6 |          8 |        1
+(1 row)
+```
+
+```sql
+DELETE FROM orders WHERE id = 6;
+```
+
+```text
+DELETE 1
+```
+
+```sql
+SELECT order_id, product_id, quantity FROM order_items WHERE order_id = 6;
+```
+
+```text
+ order_id | product_id | quantity 
+----------+------------+----------
+(0 rows)
+```
+
+psql reported `DELETE 1` for the order, but the item row is gone as well. What a foreign key does on delete is set when the table is created: look at `REFERENCES orders (id) ON DELETE CASCADE` in `sample-db.sql`.
+
+## Delete using another table
+
+To decide which rows to delete based on another table, PostgreSQL adds a `USING` clause. It works like `FROM` in `UPDATE`. This removes the pending orders of the customer with the email `sam@example.com`:
+
+```sql
+DELETE FROM orders
+USING customers
+WHERE orders.customer_id = customers.id
+  AND customers.email = 'sam@example.com'
+  AND orders.status = 'pending'
+RETURNING orders.id, orders.status;
+```
+
+```text
+ id | status  
+----+---------
+ 10 | pending
+(1 row)
+
+DELETE 1
+```
+
+Order 10 and, because of `ON DELETE CASCADE`, its order items are gone. Sam Lee's delivered order stays.
+
+> MySQL writes this as `DELETE orders FROM orders JOIN customers ON ... WHERE ...`.
+
+## TRUNCATE
+
+`TRUNCATE order_items;` removes all rows from a table at once. It is much faster than `DELETE` on large tables, because it does not look at the rows one by one, but it has no `WHERE` and does not fire `ON DELETE` triggers. Use `DELETE` to remove some rows and `TRUNCATE` to empty a table completely. PostgreSQL refuses to truncate a table that other tables reference, such as `customers`, unless you add `CASCADE`.
+
+## Summary
+
+* `DELETE FROM table WHERE condition` removes rows. Without `WHERE`, it removes all of them.
+* `RETURNING` shows the deleted rows, and `DELETE ... USING` uses data from another table.
+* A foreign key stops you from deleting a row that other rows still point to, unless it was created with `ON DELETE CASCADE`.
+* `TRUNCATE` empties a whole table quickly.
+
+Remember to run `sample-db.sql` again to reset the data before the next chapter, where you combine tables with `JOIN`.
