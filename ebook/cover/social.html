@@ -1,0 +1,64 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;700&family=JetBrains+Mono:wght@400;500&display=block" rel="stylesheet">
+<style>
+  html, body { margin: 0; padding: 0; background: #0c0c0d; }
+  svg { display: block; }
+  .mono { font-family: 'JetBrains Mono', monospace; }
+  .sans { font-family: 'Inter', sans-serif; }
+</style>
+</head>
+<body>
+<svg width="1200" height="630" viewBox="0 0 1200 630" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <pattern id="dots" width="32" height="32" patternUnits="userSpaceOnUse">
+      <circle cx="1" cy="1" r="1.1" fill="#1c1c1e"/>
+    </pattern>
+    <radialGradient id="glow" cx="30%" cy="40%" r="75%">
+      <stop offset="0" stop-color="#17171a"/>
+      <stop offset="1" stop-color="#0c0c0d"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="1200" height="630" fill="url(#glow)"/>
+  <rect width="1200" height="630" fill="url(#dots)"/>
+
+  <!-- tables linked by keys -->
+  <g fill="none" stroke="#3a3a3f" stroke-width="3">
+    <rect x="700" y="420" width="150" height="110" rx="9"/>
+    <rect x="910" y="420" width="150" height="110" rx="9"/>
+  </g>
+  <g stroke="#2c2c30" stroke-width="2.5">
+    <line x1="700" y1="452" x2="850" y2="452"/>
+    <line x1="910" y1="452" x2="1060" y2="452"/>
+    <line x1="718" y1="480" x2="820" y2="480"/><line x1="718" y1="505" x2="790" y2="505"/>
+    <line x1="928" y1="480" x2="1030" y2="480"/><line x1="928" y1="505" x2="1000" y2="505"/>
+  </g>
+  <path d="M850 475 H 910" stroke="#4c9be8" stroke-width="3" opacity="0.7"/>
+  <circle cx="850" cy="475" r="6" fill="#4c9be8" opacity="0.7"/>
+  <circle cx="910" cy="475" r="6" fill="#4c9be8" opacity="0.7"/>
+  <g class="mono" font-size="16" fill="#3a3a3f">
+    <text x="712" y="443">customers</text>
+    <text x="922" y="443">orders</text>
+  </g>
+
+  <!-- label -->
+  <text class="mono" x="80" y="118" font-size="26" font-weight="500" fill="#4c9be8" letter-spacing="4">&gt;_ OPEN-SOURCE EBOOK</text>
+
+  <!-- title -->
+  <g class="sans" font-weight="700" letter-spacing="-2">
+    <text x="78" y="252" font-size="72" fill="#f2efe8">Introduction to</text>
+    <text x="70" y="390" font-size="150" fill="#4c9be8">SQL</text>
+  </g>
+
+  <!-- subtitle -->
+  <text class="sans" x="80" y="460" font-weight="300" font-size="36" fill="#c9c6bf">Query your data</text>
+  <text class="sans" x="80" y="510" font-weight="300" font-size="36" fill="#c9c6bf">with PostgreSQL</text>
+
+  <!-- footer -->
+  <text class="mono" x="80" y="575" font-size="24" fill="#a9a6a0" letter-spacing="1">sql.bobby.sh · Bobby Iliev · 2026 edition</text>
+</svg>
+</body>
+</html>

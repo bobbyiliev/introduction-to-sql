@@ -1,0 +1,112 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;700&family=JetBrains+Mono:wght@400;500&display=block" rel="stylesheet">
+<style>
+  html, body { margin: 0; padding: 0; background: #0c0c0d; }
+  svg { display: block; }
+  .mono { font-family: 'JetBrains Mono', monospace; }
+  .sans { font-family: 'Inter', sans-serif; }
+</style>
+</head>
+<body>
+<svg width="1654" height="2339" viewBox="0 0 1654 2339" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <pattern id="dots" width="48" height="48" patternUnits="userSpaceOnUse">
+      <circle cx="1" cy="1" r="1.2" fill="#1c1c1e"/>
+    </pattern>
+    <radialGradient id="glow" cx="30%" cy="42%" r="70%">
+      <stop offset="0" stop-color="#17171a"/>
+      <stop offset="1" stop-color="#0c0c0d"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="1654" height="2339" fill="url(#glow)"/>
+  <rect width="1654" height="2339" fill="url(#dots)"/>
+
+  <!-- construction lines -->
+  <g stroke="#232326" stroke-width="2" stroke-dasharray="10 12" fill="none">
+    <line x1="0" y1="330" x2="1654" y2="330"/>
+    <line x1="0" y1="2010" x2="1654" y2="2010"/>
+    <line x1="96" y1="0" x2="96" y2="2339"/>
+    <line x1="1558" y1="0" x2="1558" y2="2339"/>
+  </g>
+  <g stroke="#2e2e31" stroke-width="2.5" fill="none">
+    <path d="M86 330h20M96 320v20"/>
+    <path d="M1548 330h20M1558 320v20"/>
+    <path d="M86 2010h20M96 2000v20"/>
+    <path d="M1548 2010h20M1558 2000v20"/>
+  </g>
+
+  <!-- terminal window -->
+  <g stroke="#2c2c30" stroke-width="3" fill="none" transform="rotate(-4 830 700)">
+    <rect x="300" y="420" width="1180" height="640" rx="26"/>
+    <line x1="300" y1="500" x2="1480" y2="500"/>
+    <circle cx="350" cy="460" r="13"/>
+    <circle cx="395" cy="460" r="13"/>
+    <circle cx="440" cy="460" r="13"/>
+    <rect x="1300" y="445" width="140" height="30" rx="8"/>
+  </g>
+  <g class="mono" font-size="34" fill="#252528" transform="rotate(-4 830 700)">
+    <text x="345" y="575">shop=# SELECT c.name, count(o.id)</text>
+    <text x="345" y="630">shop-# &#160;&#160;FROM customers c</text>
+    <text x="345" y="685">shop-# &#160;&#160;LEFT JOIN orders o</text>
+    <text x="345" y="740">shop-# &#160;&#160;&#160;&#160;ON o.customer_id = c.id</text>
+    <text x="345" y="795">shop-# &#160;GROUP BY c.name</text>
+    <text x="345" y="850">shop-# &#160;ORDER BY 2 DESC;</text>
+    <text x="345" y="905">shop=# _</text>
+  </g>
+
+  <!-- tables linked by keys: customers, orders, order_items, products -->
+  <g stroke="#2c2c30" stroke-width="4" fill="none" stroke-linecap="round">
+    <path d="M840 1760 H 970"/>
+    <path d="M1110 1700 V 1640 H 1250"/>
+  </g>
+  <g fill="none" stroke="#3a3a3f" stroke-width="4">
+    <rect x="150" y="1690" width="280" height="200" rx="14"/>
+    <rect x="560" y="1690" width="280" height="200" rx="14"/>
+    <rect x="970" y="1700" width="280" height="190" rx="14"/>
+    <rect x="1250" y="1560" width="240" height="160" rx="14"/>
+  </g>
+  <g stroke="#2c2c30" stroke-width="3">
+    <line x1="150" y1="1745" x2="430" y2="1745"/>
+    <line x1="560" y1="1745" x2="840" y2="1745"/>
+    <line x1="970" y1="1755" x2="1250" y2="1755"/>
+    <line x1="1250" y1="1615" x2="1490" y2="1615"/>
+    <line x1="180" y1="1790" x2="380" y2="1790"/><line x1="180" y1="1830" x2="330" y2="1830"/>
+    <line x1="590" y1="1790" x2="790" y2="1790"/><line x1="590" y1="1830" x2="740" y2="1830"/>
+    <line x1="1000" y1="1800" x2="1200" y2="1800"/><line x1="1000" y1="1840" x2="1150" y2="1840"/>
+    <line x1="1280" y1="1660" x2="1440" y2="1660"/>
+  </g>
+  <path d="M430 1760 H 560" stroke="#4c9be8" stroke-width="4" opacity="0.7"/>
+  <circle cx="430" cy="1760" r="9" fill="#4c9be8" opacity="0.7"/>
+  <circle cx="560" cy="1760" r="9" fill="#4c9be8" opacity="0.7"/>
+  <g class="mono" font-size="26" fill="#2f2f33">
+    <text x="170" y="1728">customers</text>
+    <text x="580" y="1728">orders</text>
+    <text x="990" y="1738">order_items</text>
+    <text x="1270" y="1598">products</text>
+  </g>
+
+  <!-- label -->
+  <text class="mono" x="120" y="196" font-size="46" font-weight="500" fill="#4c9be8" letter-spacing="7">&gt;_ OPEN-SOURCE EBOOK</text>
+
+  <!-- title -->
+  <g class="sans" font-weight="700" letter-spacing="-3" word-spacing="14">
+    <text x="112" y="1010" font-size="132" fill="#f2efe8">Introduction to</text>
+    <text x="96" y="1270" font-size="280" fill="#4c9be8">SQL</text>
+  </g>
+
+  <!-- subtitle -->
+  <g class="sans" font-weight="300" font-size="72" fill="#c9c6bf">
+    <text x="118" y="1420">Query your data</text>
+    <text x="118" y="1510">with PostgreSQL</text>
+  </g>
+
+  <!-- footer -->
+  <rect x="120" y="2070" width="1414" height="6" fill="#4c9be8"/>
+  <text class="mono" x="120" y="2190" font-size="50" fill="#a9a6a0" letter-spacing="2">Bobby Iliev · 2026 edition</text>
+</svg>
+</body>
+</html>
