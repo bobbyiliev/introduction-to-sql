@@ -1,370 +1,323 @@
 # JOIN
 
-The `JOIN` clause allows you to combine the data from 2 or more tables into one result set.
+A join combines rows from two or more tables into one result. Almost every real query needs one, because a well designed database keeps each kind of data in its own table.
 
-As we will be selecting from multiple columns, we need to include the list of the columns we want to choose data from after the `FROM` clause is separated by a comma.
+## Why data is split into tables
 
-In this chapter, we will go over the following `JOIN` types:
-
-* `CROSS` Join
-* `INNER` Join
-* `LEFT` Join
-* `RIGHT` Join
-
-Before we get started, let's create a new database and two tables that we are going to work with:
-
-* We are going to call the database `demo_joins`:
+Look at the first rows of the `orders` table:
 
 ```sql
-CREATE DATABASE demo_joins;
+SELECT id, customer_id, ordered_at, status FROM orders LIMIT 3;
 ```
 
-* Then, switch to the new database:
-
-```sql
-USE demo_joins;
+```text
+ id | customer_id |       ordered_at       |  status   
+----+-------------+------------------------+-----------
+  1 |           1 | 2026-02-03 10:15:00+00 | delivered
+  2 |           2 | 2026-02-10 14:02:00+00 | delivered
+  3 |           1 | 2026-03-01 09:30:00+00 | delivered
+(3 rows)
 ```
 
-* Then, the first table will be called `users`, and it will only have two columns: `id` and `username`:
-
-```sql
-CREATE TABLE users
-(
-    id INT PRIMARY KEY AUTO_INCREMENT,
-    username VARCHAR(255) NOT NULL
-);
-```
-
-* Then, let's create a second table called `posts`, and to keep things simple, we will have three two columns: `id`, `user_id` and `title`:
-
-```sql
-CREATE TABLE posts
-(
-    id INT PRIMARY KEY AUTO_INCREMENT,
-    user_id INT,
-    title VARCHAR(255) NOT NULL
-);
-```
-
-> The `user_id` column would be used to reference the user's ID that the post belongs to. It is going to be a one to many relations, e.g. one user could have many posts:
-
-![One to many relation](https://imgur.com/ipIjCaL.png)
-
-* Now, let's add some data into the two tables first by creating a few users:
-
-```sql
-INSERT INTO users
-  ( username )
-VALUES
-  ('bobby'),
-  ('devdojo'),
-  ('tony'),
-  ('greisi');
-```
-
-* And finally add some posts:
-
-```sql
-INSERT INTO posts
-  ( user_id, title )
-VALUES
-  ('1', 'Hello World!'),
-  ('2', 'Getting started with SQL'),
-  ('3', 'SQL is awesome'),
-  ('2', 'MySQL is up!'),
-  ('1', 'SQL - structured query language');
-```
-
-Now that we've got our tables and demo data ready, let's go ahead and learn how to use joins.
-
-## CROSS JOIN
-
-The `CROSS` join allows you to put the result of two tables next to each other without specifying any `WHERE` conditions. This makes the `CROSS` join the simplest one, but it is also not of much use in a real-life scenario.
-
-So if we were to select all of the users and all of the posts side by side, we would use the following query:
-
-```sql
-SELECT * FROM users CROSS JOIN posts;
-```
-
-The output will be all of your users and all of the posts side by side:
-
-```
-+----+----------+----+--------+-----------------+
-| id | username | id |user_id | title           |
-+----+----------+----+--------+-----------------+
-|  4 | greisi   |  1 |      1 | Hello World!    |
-|  3 | tony     |  1 |      1 | Hello World!    |
-|  2 | devdojo  |  1 |      1 | Hello World!    |
-|  1 | bobby    |  1 |      1 | Hello World!    |
-|  4 | greisi   |  2 |      2 | Getting started |
-|  3 | tony     |  2 |      2 | Getting started |
-|  2 | devdojo  |  2 |      2 | Getting started |
-|  1 | bobby    |  2 |      2 | Getting started |
-|  4 | greisi   |  3 |      3 | SQL is awesome  |
-|  3 | tony     |  3 |      3 | SQL is awesome  |
-|  2 | devdojo  |  3 |      3 | SQL is awesome  |
-|  1 | bobby    |  3 |      3 | SQL is awesome  |
-|  4 | greisi   |  4 |      2 | MySQL is up!    |
-|  3 | tony     |  4 |      2 | MySQL is up!    |
-|  2 | devdojo  |  4 |      2 | MySQL is up!    |
-|  1 | bobby    |  4 |      2 | MySQL is up!    |
-|  4 | greisi   |  5 |      1 | SQL             |
-|  3 | tony     |  5 |      1 | SQL             |
-|  2 | devdojo  |  5 |      1 | SQL             |
-|  1 | bobby    |  5 |      1 | SQL             |
-+----+----------+----+--------+-----------------+
-```
-
-As mentioned above, you will highly unlikely run a `CROSS` join for two whole tables in a real-life scenario. If the tables have tens of thousands of rows, an unqualified CROSS JOIN can take minutes to complete.
-
-You would most likely use one of the following with a specific condition. 
-
-In MySQL, CROSS JOIN and INNER JOIN are equivalent to JOIN. 
+An order does not store the customer's name. It stores `customer_id`, which points to a row in `customers`. If every order repeated the name and email, a customer who changes their email would need many rows updated, and sooner or later two rows would disagree. So each fact is stored once, and the tables are linked with keys: `orders.customer_id` is a foreign key that refers to the primary key `customers.id`. A join follows those links and puts the pieces back together.
 
 ## INNER JOIN
 
-The `INNER` join is used to join two tables. However, unlike the `CROSS` join, by convention, it is based on a condition. By using an `INNER` join, you can match the first table to the second one.
-
-As we have a one-to-many relationship, a best practice would be to use a primary key for the posts `id` column and a foreign key for the `user_id`; that way, we can 'link' or relate the users table to the posts table. However, this is beyond the scope of this SQL basics eBook, though I might extend it in the future and add more chapters.
-
-As an example and to make things a bit clearer, let's say that you wanted to get all of your users and the posts associated with each user. The query that we would use will look like this:
+To list each order with the name of the customer who placed it, join `orders` to `customers`:
 
 ```sql
-SELECT *
-FROM users
-INNER JOIN posts
-ON users.id = posts.user_id;
+SELECT orders.id, customers.name, orders.status
+FROM orders
+INNER JOIN customers ON customers.id = orders.customer_id
+ORDER BY orders.id;
 ```
 
-Rundown of the query:
-
-* `SELECT * FROM users`: This is a standard select we've covered many times in the previous chapters.
-* `INNER JOIN posts`: Then, we specify the second table and which table we want to join the result set.
-* `ON users.id = posts.user_id`: Finally, we specify how we want the data in these two tables to be merged. The `user.id` is the `id` column of the `user` table, which is also the primary ID, and `posts.user_id` is the foreign key in the email address table referring to the ID column in the users table.
-
-The output will be the following, associating each user with their post based on the `user_id` column:
-
+```text
+ id |     name     |  status   
+----+--------------+-----------
+  1 | Alex Doe     | delivered
+  2 | Maria Garcia | delivered
+  3 | Alex Doe     | delivered
+  4 | Sam Lee      | delivered
+  5 | Priya Patel  | delivered
+...
+(12 rows)
 ```
-+----+----------+----+---------+-----------------+
-| id | username | id | user_id | title           |
-+----+----------+----+---------+-----------------+
-|  1 | bobby    |  1 |       1 | Hello World!    |
-|  2 | devdojo  |  2 |       2 | Getting started |
-|  3 | tony     |  3 |       3 | SQL is awesome  |
-|  2 | devdojo  |  4 |       2 | MySQL is up!    |
-|  1 | bobby    |  5 |       1 | SQL             |
-+----+----------+----+---------+-----------------+
-```
-Note that the INNER JOIN could (in MySQL) equivalently be written merely as JOIN, but that can vary for other SQL dialects:
+
+(output shortened)
+
+`ON customers.id = orders.customer_id` says which rows belong together: for each order, PostgreSQL finds the customer whose `id` matches the order's `customer_id`. An inner join keeps only rows that have a match on both sides, so Lucia Rossi, who has no orders, is not in the result. `JOIN` on its own means `INNER JOIN`, and most people write the short form.
+
+## Table aliases
+
+An alias is a short name for a table inside one query. It keeps joins readable:
 
 ```sql
-SELECT *
-FROM users
-JOIN posts
-ON users.id = posts.user_id;
+SELECT o.id, c.name, o.status
+FROM orders AS o
+JOIN customers AS c ON c.id = o.customer_id
+WHERE c.city = 'London'
+ORDER BY o.id;
 ```
 
-The main things that you need to keep in mind here are the `INNER JOIN` and `ON` clauses.
+```text
+ id |    name     |  status   
+----+-------------+-----------
+  1 | Alex Doe    | delivered
+  3 | Alex Doe    | delivered
+  5 | Priya Patel | delivered
+ 11 | Priya Patel | shipped
+ 12 | Alex Doe    | pending
+(5 rows)
+```
 
-With the inner join, the `NULL` values are discarded. For example, if you have a user who does not have a post associated with it, the user with NULL posts will not be displayed when running the above `INNER` join query.
+The `AS` is optional (`FROM orders o` works too). Both tables have an `id` column, so a bare `id` in this query would fail with `ERROR:  column reference "id" is ambiguous`. Prefix every column with its alias in a join, even when the name is unique. The query is easier to read and keeps working when someone adds a column later.
 
-To get the null values as well, you would need to use an outer join.
+## Joining three or four tables
 
-### Types of INNER JOIN
+Add one `JOIN ... ON` for each extra table. The `order_items` table links orders to products, so three tables show which products were in each order:
 
-1.  **Theta Join ( θ )** :- Theta join combines rows from different tables provided they satisfy the theta condition.
-    The join condition is denoted by the symbol `θ`. \
-    Here the comparison operators `(≤, ≥, ˂, ˃, =, ̚ )` come into picture. \
-    **Notation** :- R<sub>1</sub> ⋈<sub>θ</sub> R<sub>2</sub>. \
-    \
-    For example, suppose we want to buy a mobile and a laptop, based on our budget we have thought of buying both such that mobile price should be less than that of laptop. \
-    \
-    `SELECT mobile.model, laptop.model
-    FROM mobile, laptop
-    WHERE mobile.price < laptop.price;`
+```sql
+SELECT o.id AS order_id, p.name AS product, oi.quantity, oi.unit_price
+FROM orders AS o
+JOIN order_items AS oi ON oi.order_id = o.id
+JOIN products AS p ON p.id = oi.product_id
+WHERE o.id IN (1, 3, 5)
+ORDER BY o.id, p.name;
+```
 
-2.  **Equijoin** :- When Theta join uses only equality (=) comparison operator, it is said to be equijoin. \
-    For example, suppose we want to buy a mobile and a laptop, based on our budget we have thought of buying both of the same prices. \
-    \
-    `SELECT mobile.model, laptop.model
-    FROM mobile, laptop
-    WHERE mobile.price = laptop.price;`
-    
-3.  **Natural Join ( ⋈ )** :- Natural join does not use any comparison operator. It does not concatenate the way a Cartesian product does. \
-    We can perform a Natural Join only if at least one standard column exists between two tables. In addition, the column must have the same name and domain. \
-    \
-    `SELECT * FROM mobile NATURAL JOIN laptop;`
+```text
+ order_id |        product         | quantity | unit_price 
+----------+------------------------+----------+------------
+        1 | A5 Notebook            |        3 |       4.50
+        1 | SQL Basics             |        1 |      24.99
+        3 | Desk Lamp              |        1 |      27.00
+        3 | PostgreSQL in Practice |        1 |      39.00
+        5 | SQL Basics             |        2 |      24.99
+        5 | USB-C Hub              |        1 |      34.50
+(6 rows)
+```
 
+Add `customers` as a fourth table to see what Kenji Sato bought:
+
+```sql
+SELECT c.name, o.ordered_at, p.name AS product, oi.quantity
+FROM customers AS c
+JOIN orders AS o ON o.customer_id = c.id
+JOIN order_items AS oi ON oi.order_id = o.id
+JOIN products AS p ON p.id = oi.product_id
+WHERE c.name = 'Kenji Sato'
+ORDER BY p.name;
+```
+
+```text
+    name    |       ordered_at       |        product         | quantity 
+------------+------------------------+------------------------+----------
+ Kenji Sato | 2026-05-18 19:10:00+00 | PostgreSQL in Practice |        1
+ Kenji Sato | 2026-05-18 19:10:00+00 | SQL Basics             |        1
+(2 rows)
+```
 
 ## LEFT JOIN
 
-Using the `LEFT OUTER` join, you would get all rows from the first table that you've specified, and if there are no associated records within the second table, you will get a `NULL` value. 
-
-In our case, we have a user called `graisi`, which is not associated with a specific post. As you can see from the output from the previous query, the `graisi` user was not present there. To show that user, even though it does not have an associated post with it, you could use a `LEFT OUTER` join:
+A `LEFT JOIN` keeps every row from the left table (the one before `JOIN`), even when there is no match on the right. The columns from the right table are then `NULL`, which psql shows as an empty value:
 
 ```sql
-SELECT *
-FROM users
-LEFT JOIN posts
-ON users.id = posts.user_id;
+SELECT c.name, o.id AS order_id
+FROM customers AS c
+LEFT JOIN orders AS o ON o.customer_id = c.id
+WHERE c.city = 'Madrid'
+ORDER BY c.id, o.id;
 ```
 
-The output will look like this:
+```text
+     name     | order_id 
+--------------+----------
+ Maria Garcia |        2
+ Maria Garcia |        7
+ Lucia Rossi  |         
+(3 rows)
+```
 
+This gives you a common pattern for finding rows with no match: `LEFT JOIN`, then keep only the rows where the right side is `NULL`. Customers who never ordered:
+
+```sql
+SELECT c.name
+FROM customers AS c
+LEFT JOIN orders AS o ON o.customer_id = c.id
+WHERE o.id IS NULL;
 ```
-+----+----------+------+---------+-----------------+
-| id | username | id   | user_id | title           |
-+----+----------+------+---------+-----------------+
-|  1 | bobby    |    1 |       1 | Hello World!    |
-|  2 | devdojo  |    2 |       2 | Getting started |
-|  3 | tony     |    3 |       3 | SQL is awesome  |
-|  2 | devdojo  |    4 |       2 | MySQL is up!    |
-|  1 | bobby    |    5 |       1 | SQL             |
-|  4 | greisi   | NULL |    NULL | NULL            |
-+----+----------+------+---------+-----------------+
+
+```text
+    name     
+-------------
+ Lucia Rossi
+(1 row)
 ```
+
+Products that were never ordered:
+
+```sql
+SELECT p.name
+FROM products AS p
+LEFT JOIN order_items AS oi ON oi.product_id = p.id
+WHERE oi.product_id IS NULL;
+```
+
+```text
+   name    
+-----------
+ HD Webcam
+(1 row)
+```
+
+To count orders per customer, including customers with none, use a `LEFT JOIN` with `GROUP BY` and count a column from the right table:
+
+```sql
+SELECT c.name, count(o.id) AS orders
+FROM customers AS c
+LEFT JOIN orders AS o ON o.customer_id = c.id
+GROUP BY c.id, c.name
+ORDER BY orders, c.name;
+```
+
+```text
+     name     | orders 
+--------------+--------
+ Lucia Rossi  |      0
+ Emma Brown   |      1
+ Jonas Weber  |      1
+...
+(8 rows)
+```
+
+(output shortened)
+
+`count(o.id)` skips `NULL` values, so Lucia gets 0. `count(*)` counts rows and would give her 1.
 
 ## RIGHT JOIN
 
-The `RIGHT OUTER` join is the exact opposite of the `LEFT OUTER` join. It will display all of the rows from the second table and give you a `NULL` value in case that it does not match with an entry from the first table.
-
-Let's create a post that does not have a matching user id:
+A `RIGHT JOIN` keeps every row from the right table instead. It is the same as a `LEFT JOIN` with the two tables swapped. This finds the same customer as before:
 
 ```sql
-INSERT INTO posts
-  ( user_id, title )
-VALUES
-  ('123', 'No user post!');
+SELECT c.name
+FROM orders AS o
+RIGHT JOIN customers AS c ON c.id = o.customer_id
+WHERE o.id IS NULL;
 ```
 
-We specify `123` as the user ID, but we don't have such a user in our `users` table.
+```text
+    name     
+-------------
+ Lucia Rossi
+(1 row)
+```
 
-Now, if you were to run the `LEFT` outer join, you would not see the post as it has a null value for the corresponding `users` table.
+Most people write only `LEFT JOIN` and put the table they want to keep first, which makes queries easier to follow.
 
-But if you were to run a `RIGHT` outer join, you would see the post but not the `greisi` user as it does not have any posts:
+## FULL OUTER JOIN
+
+A `FULL OUTER JOIN` (or `FULL JOIN`) keeps unmatched rows from both sides. Here, `VALUES` builds a small table of warehouse cities inside the query:
 
 ```sql
-SELECT *
-FROM users
-RIGHT JOIN posts
-ON users.id = posts.user_id;
+SELECT c.name, c.city, w.city AS warehouse
+FROM customers AS c
+FULL JOIN (VALUES ('London'), ('Paris')) AS w (city) ON w.city = c.city
+ORDER BY c.name;
 ```
 
-Output:
-
+```text
+     name     |  city   | warehouse 
+--------------+---------+-----------
+ Alex Doe     | London  | London
+ Emma Brown   |         | 
+ Jonas Weber  | Berlin  | 
+ Kenji Sato   | Tokyo   | 
+ Lucia Rossi  | Madrid  | 
+ Maria Garcia | Madrid  | 
+ Priya Patel  | London  | London
+ Sam Lee      | Toronto | 
+              |         | Paris
+(9 rows)
 ```
-+------+----------+----+---------+-----------------+
-| id   | username | id | user_id | title           |
-+------+----------+----+---------+-----------------+
-|    1 | bobby    |  1 |       1 | Hello World!    |
-|    2 | devdojo  |  2 |       2 | Getting started |
-|    3 | tony     |  3 |       3 | SQL is awesome  |
-|    2 | devdojo  |  4 |       2 | MySQL is up!    |
-|    1 | bobby    |  5 |       1 | SQL             |
-| NULL | NULL     |  6 |     123 | No user post!   |
-+------+----------+----+---------+-----------------+
-```
 
-Joins can also be limited with WHERE conditions. For instance, in the preceding example, if we wanted to join the tables and then restrict to only username `bobby`.
+Customers in other cities have an empty `warehouse`, and Paris, which has no customers, has an empty `name`. Full joins are rare. They are mostly used to compare two lists and find what is missing on either side.
 
+## CROSS JOIN
+
+A `CROSS JOIN` has no `ON` condition. It pairs every row of the first table with every row of the second:
 
 ```sql
-SELECT *
-FROM users 
-RIGHT JOIN posts
-ON users.id = posts.user_id
-WHERE username = 'bobby';
+SELECT s.size, p.name
+FROM (VALUES ('Small'), ('Large')) AS s (size)
+CROSS JOIN products AS p
+WHERE p.category = 'Books';
 ```
 
-Output:
-
+```text
+ size  |          name          
+-------+------------------------
+ Small | SQL Basics
+ Large | SQL Basics
+ Small | PostgreSQL in Practice
+ Large | PostgreSQL in Practice
+(4 rows)
 ```
-+------+----------+----+---------+-----------------+
-| id   | username | id | user_id | title           |
-+------+----------+----+---------+-----------------+
-|    1 | bobby    |  1 |       1 | Hello World!    |
-|    1 | bobby    |  5 |       1 | SQL             |
-+------+----------+----+---------+-----------------+
-```
 
-## The Impact of Conditions in JOIN vs. WHERE Clauses
+Two sizes times two books gives four rows. Be careful with large tables: 10,000 rows crossed with 10,000 rows is 100 million rows. Older code often lists tables with a comma, as in `FROM orders, customers`. That is also a cross join unless a `WHERE` condition links the tables, so prefer `JOIN ... ON`.
 
-The placement of conditions within a SQL query, specifically in the `JOIN` vs. the `WHERE` clause, can yield different results.
+A table can also be joined to itself (a self-join) by giving it two aliases, for example `FROM customers AS a JOIN customers AS b ON a.city = b.city` to pair customers from the same city.
 
-Take a look at the following example, which retrieves `POSTS` containing the word "SQL" along with their associated user data:
+## ON vs WHERE in a LEFT JOIN
+
+With an inner join, a condition gives the same result in `ON` or in `WHERE`. With a `LEFT JOIN` it does not. Say you want every customer, plus their pending order if they have one. With the status check in `WHERE`:
 
 ```sql
-SELECT users.*, posts.*
-FROM users
-LEFT JOIN posts
-ON posts.user_id = users.id
-WHERE posts.title LIKE '%SQL%';
+SELECT c.name, o.id AS order_id, o.status
+FROM customers AS c
+LEFT JOIN orders AS o ON o.customer_id = c.id
+WHERE o.status = 'pending';
 ```
 
-Output:
+```text
+   name   | order_id | status  
+----------+----------+---------
+ Alex Doe |       12 | pending
+ Sam Lee  |       10 | pending
+(2 rows)
+```
+
+`WHERE` runs after the join. For customers without a pending order, `o.status` is another status or `NULL`, so `WHERE` removes them and the `LEFT JOIN` acts like an inner join. Move the condition into `ON` to keep every customer:
 
 ```sql
-+--+--------+--+-------+-------------------------------+
-|id|username|id|user_id|title                          |
-+--+--------+--+-------+-------------------------------+
-|2 |devdojo |2 |2      |Getting started with SQL       |
-|3 |tony    |3 |3      |SQL is awesome                 |
-|2 |devdojo |4 |2      |MySQL is up!                   |
-|1 |bobby   |5 |1      |SQL - structured query language|
-+--+--------+--+-------+-------------------------------+
+SELECT c.name, o.id AS order_id, o.status
+FROM customers AS c
+LEFT JOIN orders AS o ON o.customer_id = c.id AND o.status = 'pending'
+ORDER BY c.id;
 ```
 
-However, by shifting the condition to the `JOIN` clause, all users are displayed, but only posts with titles containing "SQL" are included:
-
-```sql
-SELECT users.*, posts.*
-FROM users
-LEFT JOIN posts 
-ON posts.user_id = users.id
-   AND posts.title LIKE '%SQL%';
+```text
+     name     | order_id | status  
+--------------+----------+---------
+ Alex Doe     |       12 | pending
+ Maria Garcia |          | 
+ Sam Lee      |       10 | pending
+ Priya Patel  |          | 
+ Jonas Weber  |          | 
+ Emma Brown   |          | 
+ Kenji Sato   |          | 
+ Lucia Rossi  |          | 
+(8 rows)
 ```
 
-Output:
+A condition in `ON` decides which right-side rows match. A condition in `WHERE` filters the final result.
 
-```sql
-+--+--------+----+-------+-------------------------------+
-|id|username|id  |user_id|title                          |
-+--+--------+----+-------+-------------------------------+
-|1 |bobby   |5   |1      |SQL - structured query language|
-|2 |devdojo |4   |2      |MySQL is up!                   |
-|2 |devdojo |2   |2      |Getting started with SQL       |
-|3 |tony    |3   |3      |SQL is awesome                 |
-|4 |greisi  |null|null   |null                           |
-+--+--------+----+-------+-------------------------------+
-```
+## Summary
 
-## Equivalence of RIGHT and LEFT JOINs
+* `JOIN ... ON` (an inner join) returns only rows that match in both tables.
+* `LEFT JOIN` keeps all rows from the left table. Add `WHERE right_table.id IS NULL` to find rows with no match.
+* `RIGHT JOIN` is a `LEFT JOIN` with the tables swapped, `FULL JOIN` keeps unmatched rows from both sides, and `CROSS JOIN` pairs every row with every row.
+* Give tables short aliases and prefix every column with one.
+* In a `LEFT JOIN`, put conditions on the right table in `ON` to keep all left rows.
 
-The `RIGHT JOIN` and `LEFT JOIN` operations in SQL are fundamentally equivalent. They can be interchanged by simply swapping the tables involved. Here's an illustration:
-
-The following `LEFT JOIN`:
-
-```sql
-SELECT users.*, posts.*
-FROM posts
-LEFT JOIN users 
-ON posts.user_id = users.id;
-```
-
-Can be equivalently written using `RIGHT JOIN` as:
-
-```sql
-SELECT users.*, posts.*
-FROM users
-RIGHT JOIN posts 
-ON posts.user_id = users.id;
-```
-
-## Conclusion
-
-Joins are fundamental to using SQL with data. The whole concept of joins might be very confusing initially but would make a lot of sense once you get used to it.
-
-The best way to wrap your head around it is to write some queries, play around with each type of `JOIN`, and see how the result set changes.
-
-For more information, you could take a look at the official documentation [here](https://dev.mysql.com/doc/refman/8.0/en/join.html).
+See [joined tables](https://www.postgresql.org/docs/current/queries-table-expressions.html#QUERIES-JOIN) in the PostgreSQL documentation for more. The next chapter covers the built-in functions you can apply to the columns you select.
