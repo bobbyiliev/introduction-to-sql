@@ -1,359 +1,266 @@
 # SELECT
 
-As we briefly covered in the previous chapter, the `SELECT` statement allows us to retrieve data from single or multiple tables on the database. In this chapter, we will be performing the query on a single table.
+`SELECT` reads data from the database. It is the statement you will write most often, so this chapter covers the parts of it you need every day: choosing columns, naming them, calculating new values and limiting the number of rows.
 
-It corresponds to the projection operation of Relational Algebra.
+All examples run against the `shop` database from chapter 2. Connect to it with `psql -d shop` and try each query yourself.
 
-You can use `SELECT` to get all of your users or a list of users that match a certain criteria.
+## Select all columns
 
-Before we dive into the `SELECT` statement let's quickly create a database:
-
-```sql
-CREATE DATABASE sql_demo;
-```
-
-Switch to that database:
+The `*` means "every column". This query returns every row and every column of the `customers` table:
 
 ```sql
-USE sql_demo;
+SELECT * FROM customers;
 ```
 
-Create a new users table:
+```text
+ id |     name     |       email       |  city   | joined_on  
+----+--------------+-------------------+---------+------------
+  1 | Alex Doe     | alex@example.com  | London  | 2026-01-05
+  2 | Maria Garcia | maria@example.com | Madrid  | 2026-01-12
+  3 | Sam Lee      | sam@example.com   | Toronto | 2026-02-01
+  4 | Priya Patel  | priya@example.com | London  | 2026-02-14
+  5 | Jonas Weber  | jonas@example.com | Berlin  | 2026-03-03
+  6 | Emma Brown   | emma@example.com  |         | 2026-04-20
+  7 | Kenji Sato   | kenji@example.com | Tokyo   | 2026-05-02
+  8 | Lucia Rossi  | lucia@example.com | Madrid  | 2026-06-11
+(8 rows)
+```
+
+The statement has two parts:
+
+* `SELECT *` says which columns you want.
+* `FROM customers` says which table to read from.
+
+Emma Brown's city is empty. That cell holds `NULL`, which means "no value". psql shows `NULL` as an empty cell. You will learn how to search for it in the next chapter.
+
+## Select named columns
+
+Most of the time you only need a few columns. List them after `SELECT`, separated by commas:
 
 ```sql
-CREATE TABLE users
-(
-    id INT PRIMARY KEY AUTO_INCREMENT,
-    username VARCHAR(255) NOT NULL,
-    about TEXT,
-    email VARCHAR(255),
-    birthday DATE,
-    active BOOL
-);
+SELECT name, city FROM customers;
 ```
 
-Insert some data that we could work with:
+```text
+     name     |  city   
+--------------+---------
+ Alex Doe     | London
+ Maria Garcia | Madrid
+ Sam Lee      | Toronto
+ Priya Patel  | London
+ Jonas Weber  | Berlin
+ Emma Brown   | 
+ Kenji Sato   | Tokyo
+ Lucia Rossi  | Madrid
+(8 rows)
+```
+
+`SELECT *` is fine when you explore data in psql. In application code, name the columns instead:
+
+* The query reads and sends only the data you need.
+* If someone adds a column to the table later, your code does not suddenly receive extra data.
+* Anyone who reads the query can see which columns the code depends on.
+
+## Column aliases with AS
+
+`AS` gives a column a different name in the result. The table does not change (output shortened):
 
 ```sql
-INSERT INTO users
-  ( username, email, active )
-VALUES
-  ('bobby', 'b@devdojo.com', true),
-  ('devdojo', 'd@devdojo.com', false),
-  ('tony', 't@devdojo.com', true);
+SELECT name, price AS unit_price FROM products;
 ```
 
-Output:
-
+```text
+            name             | unit_price 
+-----------------------------+------------
+ SQL Basics                  |      24.99
+ PostgreSQL in Practice      |      39.00
+ Mechanical Keyboard         |      89.90
+ ...
+(10 rows)
 ```
-Query OK, 3 rows affected (0.00 sec)
-Records: 3  Duplicates: 0  Warnings: 0
-```
 
-We are going to learn more about the `INSERT` statement in the following chapters.
+An alias in lower case `snake_case` needs no quotes. If you want spaces or capital letters in the name, put it in double quotes, for example `AS "Unit Price"`.
 
-## SELECT all columns
+## Expressions and arithmetic
 
-Now that we've got some data in the `users` table, let's go ahead and retrieve all of the entries from that table:
+A column in the result does not have to come from the table. You can calculate it. This query shows how much stock each product holds in money:
 
 ```sql
-SELECT * FROM users;
+SELECT name, price, stock, price * stock AS stock_value FROM products;
 ```
 
-Rundown of the statement:
-
-* `SELECT`: First, we specify the action that we want to execute, in our case, we want to select or get some data from the database.
-* `*`: The star here indicates that we want to get all of the columns associated with the table that we are selecting from.
-* `FROM`: The from statement tells MySQL which table we want to select the data from. You need to keep in mind that you can select from multiple tables, but this is a bit more advanced, and we are going to cover this in the next few chapters.
-* `users`: This is the table name that we want to select the data from.
-
-This will return all of the entries in the `users` table along with all of the columns:
-
-```
-+----+----------+-------+----------+--------+---------------+
-| id | username | about | birthday | active | email         |
-+----+----------+-------+----------+--------+---------------+
-|  1 | bobby    | NULL  | NULL     |      1 | b@devdojo.com |
-|  2 | devdojo  | NULL  | NULL     |      0 | d@devdojo.com |
-|  3 | tony     | NULL  | NULL     |      1 | t@devdojo.com |
-+----+----------+-------+----------+--------+---------------+
-3 rows in set (0.00 sec)
+```text
+            name             | price  | stock | stock_value 
+-----------------------------+--------+-------+-------------
+ SQL Basics                  |  24.99 |   120 |     2998.80
+ PostgreSQL in Practice      |  39.00 |    45 |     1755.00
+ Mechanical Keyboard         |  89.90 |    30 |     2697.00
+ USB-C Hub                   |  34.50 |    75 |     2587.50
+ Noise-Cancelling Headphones | 149.00 |    12 |     1788.00
+ Desk Lamp                   |  27.00 |    60 |     1620.00
+ A5 Notebook                 |   4.50 |   500 |     2250.00
+ Ergonomic Chair             | 249.00 |     8 |     1992.00
+ Monitor Stand               |  45.00 |     0 |        0.00
+ HD Webcam                   |  59.99 |    25 |     1499.75
+(10 rows)
 ```
 
-As you can see, we get a list of the 3 users that we've just created, including all of the columns in that table. In some cases, the table might have a lot of columns, and you might not want to see all of them. For example, we have the `about` and `birthday` columns that are all `NULL` at the moment. So let's see how we could limit that and get only a list of specific columns.
+You can use `+`, `-`, `*` and `/`. Without the alias, PostgreSQL names a calculated column `?column?`, so give your expressions a name with `AS`.
 
-## Pattern matching
-SQL pattern matching let's you to search for patterns if you don't know the exact word or phrase you are looking for. To do this, we use so-called wildcard characters to match a pattern together with LIKE and ILIKE operators.
+## Joining text with ||
 
-Two of the most common wildcard characters are `_` and `%`.
-
-`_` matches any single character and `%` matches an arbitrary number of characters.
-
-Let's see an example how you would look for a `username` ending with `y`:
+The `||` operator joins (concatenates) strings:
 
 ```sql
-SELECT * FROM users WHERE username LIKE '%y';
+SELECT name || ' <' || email || '>' AS contact FROM customers LIMIT 3;
 ```
 
-Output:
+```text
+             contact              
+----------------------------------
+ Alex Doe <alex@example.com>
+ Maria Garcia <maria@example.com>
+ Sam Lee <sam@example.com>
+(3 rows)
 ```
-+----+----------+-------+----------+--------+---------------+
-| id | username | about | birthday | active | email         |
-+----+----------+-------+----------+--------+---------------+
-|  1 | bobby    | NULL  | NULL     |      1 | b@devdojo.com |
-|  3 | tony     | NULL  | NULL     |      1 | t@devdojo.com |
-+----+----------+-------+----------+--------+---------------+
-```
-As you can see above, we used `%` to match any number of characters preceding the character `y`.
 
-If we know the exact number of characters we want to match, we can use `_`. Each `_` represents a single character.
-
-So, if we want to look up an username that has `e` as its second character, we would do something like this:
+If one of the parts is `NULL`, the whole result is `NULL`:
 
 ```sql
-SELECT * FROM users WHERE username LIKE '_e%';
+SELECT 'City: ' || NULL AS result;
 ```
 
-Output: 
-```
-+----+----------+-------+----------+--------+---------------+
-| id | username | about | birthday | active | email         |
-+----+----------+-------+----------+--------+---------------+
-|  2 | devdojo  | NULL  | NULL     |      0 | d@devdojo.com |
-+----+----------+-------+----------+--------+---------------+
+```text
+ result 
+--------
+ 
+(1 row)
 ```
 
-Please, keep in mind that `LIKE` operator is case sensitive, meaning it won't mach capital letters with lowercase letters and vice versa. If you wish to ignore capitalization, use `ILIKE` operator instead.
+Chapter 12 shows `concat()` and `COALESCE`, which help with this.
 
+> In MySQL, `||` means logical OR by default. MySQL uses `CONCAT()` to join strings.
 
-## Formatting
+## SELECT without FROM
 
-As we mentioned in the previous chapters, each SQL statement needs to end with a  semi-colon: `;`. Alternatively, rather than using a  semi-colon, you could use the `\G` characters which would format the output in a list rather than a table.
-
-The syntax is absolutely the same but you just change the `;` with `\G`:
+`FROM` is optional. Without it, PostgreSQL evaluates the expressions and returns one row. This is a quick way to test an expression or a function:
 
 ```sql
-SELECT * FROM users \G
+SELECT 2 + 2;
 ```
 
-The output will be formatted like this:
-
-```
-*************************** 1. row ***************************
-      id: 1
-username: bobby
-   about: NULL
-birthday: NULL
-  active: 1
-   email: b@devdojo.com
-*************************** 2. row ***************************
-      id: 2
-username: devdojo
-   about: NULL
-birthday: NULL
-  active: 0
-   email: d@devdojo.com
-...
+```text
+ ?column? 
+----------
+        4
+(1 row)
 ```
 
-This is very handy whenever your table consists of a large number of columns and they can't fit on the screen, which makes it very hard to read the result set.
-
-## SELECT specific columns only
-
-You could limit this to a specific set of columns. Let's say that you only needed the `username` and the `active` columns. In this case, you would change the `*` symbol with the columns that you want to select divided by a comma:
+Watch out for integer division. When both numbers are integers, the result is an integer too:
 
 ```sql
-SELECT username,active FROM users;
+SELECT 7 / 2 AS whole, 7.0 / 2 AS exact;
 ```
 
-Output:
-
-```
-+----------+--------+
-| username | active |
-+----------+--------+
-| bobby    |      1 |
-| devdojo  |      0 |
-| tony     |      1 |
-+----------+--------+
+```text
+ whole |       exact        
+-------+--------------------
+     3 | 3.5000000000000000
+(1 row)
 ```
 
-As you can see, we are getting back only the 2 columns that we've specified in the `SELECT` statement.
-
-> **NOTE:**  _SQL names are case insensitive. For example, username ≡ USERNAME ≡ userName._
-
-## SELECT with no FROM Clause
-
-In a SQL statement, a column can be a literal with no `FROM` clause.
-
-```sql
-SELECT 'Sunil' as username;
-```
-
-Output:
-
-```
-+----------+
-| username |
-+----------+
-| Sunil    |
-+----------+
-```
-
-## SELECT with Arithmetic Operations
-
-The select clause can contain arithmetic expressions involving the operation +, –, *, and /.
-
-```sql
-SELECT username, active*5 as new_active FROM users;
-```
-
-Output:
-
-```
-+----------+------------+
-| username | new_active |
-+----------+------------+
-| bobby    |          5 |
-| devdojo  |          0 |
-| tony     |          5 |
-+----------+------------+
-```
-
-## LIMIT
-
-The `LIMIT` clause is very handy in case that you want to limit the number of results that you get back. For example, at the moment, we have 3 users in our database, but let's say that you only wanted to get 1 entry back when you run the `SELECT` statement.
-
-This can be achieved by adding the `LIMIT` clause at the end of your statement, followed by the number of entries that you want to get. For example, let's say that we wanted to get only 1 entry back. We would run the following query:
-
-```sql
-SELECT * FROM users LIMIT 1;
-```
-
-Output:
-
-```
-+----+----------+-------+----------+--------+---------------+
-| id | username | about | birthday | active | email         |
-+----+----------+-------+----------+--------+---------------+
-|  2 | bobby    | NULL  | NULL     |      1 | b@devdojo.com |
-+----+----------+-------+----------+--------+---------------+
-```
-
-If you wanted to get 2 entries, you would change `LIMIT 2` and so on.
-
-## COUNT
-
-In case that you wanted to get only the number of entries in a specific column, you could use the `COUNT` function. This is a function that I personally use very often.
-
-The syntax is the following:
-
-```sql
-SELECT COUNT(*) FROM users;
-```
-
-Output:
-
-```
-+----------+
-| COUNT(*) |
-+----------+
-|        3 |
-+----------+
-```
-
-## MIN, MAX, AVG, and SUM
-
-Another useful set of functions similar to `COUNT` that would make your life easier are:
-
-* `MIN`: This would give you the smallest value of a specific column. For example, if you had an online shop and you wanted to get the lowest price, you would use the `MIN` function. In our case, if we wanted to get the lowest user ID, we would run the following:
-
-```sql
-SELECT MIN(id) FROM users;
-```
-
-This would return `1` as the lowest user ID that we have is 1.
-
-* `MAX`: Just like `MIN`, but it would return the highest value:
-
-```sql
-SELECT MAX(id) FROM users;
-```
-
-In our case, this would be `3` as we have only 3 users, and the highest value of the `id` column is 3.
-
-* `AVG`: As the name suggests, it would sum up all of the values of a specific column and return the average value. As we have 3 users with ids 1, 2, and 3, the average would be 6 divided by 3 users which is 2. 
-
-```sql
-SELECT AVG(id) FROM users;
-```
-
-* `SUM`: This function takes all of the values from the specified column and sums them up:
-
-```sql
-SELECT SUM(id) FROM users;
-```
+`SELECT now();` returns the current date and time, for example `2026-12-07 11:00:10.925485+00`. Your output will be different, because it shows the moment you run the query.
 
 ## DISTINCT
 
-In some cases, you might have duplicate entries in a table, and in order to get only the unique values, you could use `DISTINCT`.
-
-To better demonstrate this, let's run the insert statement one more time so that we could duplicate the existing users and have 6 users in the users table:
+`DISTINCT` removes duplicate rows from the result. The `products` table has ten products but only three categories:
 
 ```sql
-INSERT INTO users
-  ( username, email, active )
-VALUES
-  ('bobby', 'b@devdojo.com', true),
-  ('devdojo', 'd@devdojo.com', false),
-  ('tony', 't@devdojo.com', true);
+SELECT DISTINCT category FROM products ORDER BY category;
 ```
 
-Now, if you run `SELECT COUNT(*) FROM users;` you would get `6` back.
+```text
+  category   
+-------------
+ Books
+ Electronics
+ Office
+(3 rows)
+```
 
-Let's also select all users and show only the `username` column:
+`ORDER BY category` sorts the result. Without it, PostgreSQL returns the rows in no particular order. Chapter 7 covers sorting.
+
+With more than one column, `DISTINCT` removes rows where all the listed columns are the same.
+
+## LIMIT and OFFSET
+
+`LIMIT` returns only the first rows of the result. Use it with `ORDER BY`, so that "first" has a clear meaning:
 
 ```sql
-SELECT username FROM users;
+SELECT name, price FROM products ORDER BY id LIMIT 3;
 ```
 
-Output:
-
-```
-+----------+
-| username |
-+----------+
-| bobby    |
-| devdojo  |
-| tony     |
-| bobby    |
-| devdojo  |
-| tony     |
-+----------+
+```text
+          name          | price 
+------------------------+-------
+ SQL Basics             | 24.99
+ PostgreSQL in Practice | 39.00
+ Mechanical Keyboard    | 89.90
+(3 rows)
 ```
 
-As you can see, each name is present multiple times in the list. We have `bobby`, `devdjo` and `tony` showing up twice.
-
-If we wanted to show only the unique `usernames`, we could add the `DISTINCT` keyword to our select statement:
+`OFFSET` skips rows before it starts returning them. This gives you the second "page" of three products:
 
 ```sql
-SELECT DISTINCT username FROM users;
+SELECT name, price FROM products ORDER BY id LIMIT 3 OFFSET 3;
 ```
 
-Output:
-
-```
-+----------+
-| username |
-+----------+
-| bobby    |
-| devdojo  |
-| tony     |
-+----------+
+```text
+            name             | price  
+-----------------------------+--------
+ USB-C Hub                   |  34.50
+ Noise-Cancelling Headphones | 149.00
+ Desk Lamp                   |  27.00
+(3 rows)
 ```
 
-As you can see, the duplicate entries have been removed from the output.
+`LIMIT` is supported by PostgreSQL, MySQL and SQLite. The SQL standard form is `FETCH FIRST`, and PostgreSQL supports it too:
 
-## Conclusion
+```sql
+SELECT name, price FROM products ORDER BY id OFFSET 3 ROWS FETCH FIRST 3 ROWS ONLY;
+```
 
-The `SELECT` statement is essential whenever working with SQL. In the next chapter, we are going to learn how to use the `WHERE` clause and take the `SELECT` statements to the next level.
+```text
+            name             | price  
+-----------------------------+--------
+ USB-C Hub                   |  34.50
+ Noise-Cancelling Headphones | 149.00
+ Desk Lamp                   |  27.00
+(3 rows)
+```
+
+## A first look at COUNT
+
+To count rows, use `COUNT(*)`:
+
+```sql
+SELECT COUNT(*) FROM customers;
+```
+
+```text
+ count 
+-------
+     8
+(1 row)
+```
+
+`COUNT` is an aggregate function: it turns many rows into one value. Chapter 7 covers `COUNT`, `SUM`, `AVG`, `MIN` and `MAX`.
+
+## Summary
+
+* `SELECT columns FROM table` reads data. Name the columns instead of using `*` in application code.
+* `AS` renames a column in the result.
+* You can calculate values with arithmetic and join text with `||`.
+* `DISTINCT` removes duplicates, and `LIMIT` and `OFFSET` return part of the result.
+
+So far every query returned all rows of a table. In the next chapter you will use `WHERE` to choose which rows you get back.

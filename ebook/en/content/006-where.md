@@ -1,225 +1,295 @@
 # WHERE
 
-The `WHERE` clause allows you to specify different conditions so that you could filter out the data and get a specific result set.
+`WHERE` filters rows. You give it a condition, and the query returns only the rows where that condition is true. You will use the same `WHERE` clause later with `UPDATE` and `DELETE`.
 
-You would add the `WHERE` clause after the `FROM` clause.
-
-The syntax would look like this:
+`WHERE` comes after `FROM`:
 
 ```sql
-SELECT column_name FROM table_name WHERE column=some_value;
+SELECT name, city FROM customers WHERE city = 'London';
 ```
 
-## WHERE Clause example
+```text
+    name     |  city  
+-------------+--------
+ Alex Doe    | London
+ Priya Patel | London
+(2 rows)
+```
 
-If we take the example `users` table from the last chapter, let's say that we wanted to get only the active users. The SQL statement would look like this:
+Text values go in single quotes: `'London'`. Double quotes are for names of tables and columns, so `"London"` would mean a column called London. Numbers need no quotes.
+
+## Comparison operators
+
+| Operator | Meaning |
+|----------|---------|
+| `=` | equal |
+| `<>` or `!=` | not equal |
+| `<` | less than |
+| `>` | greater than |
+| `<=` | less than or equal |
+| `>=` | greater than or equal |
+
+For example, products that cost more than 50:
 
 ```sql
-SELECT DISTINCT username, email, activem FROM users WHERE active=true;
+SELECT name, price FROM products WHERE price > 50;
 ```
 
-Output:
-
-```
-+----------+---------------+--------+
-| username | email         | active |
-+----------+---------------+--------+
-| bobby    | b@devdojo.com |      1 |
-| tony     | t@devdojo.com |      1 |
-+----------+---------------+--------+
-```
-
-As you can see, we are only getting `tony` and `bobby` back as their `active` column is `true` or `1`. If we wanted to get the inactive users, we would have to change the `WHERE` clause and set the `active` to `false`:
-
-```
-+----------+---------------+--------+
-| username | email         | active |
-+----------+---------------+--------+
-| devdojo  | d@devdojo.com |      0 |
-+----------+---------------+--------+
+```text
+            name             | price  
+-----------------------------+--------
+ Mechanical Keyboard         |  89.90
+ Noise-Cancelling Headphones | 149.00
+ Ergonomic Chair             | 249.00
+ HD Webcam                   |  59.99
+(4 rows)
 ```
 
-As another example, let's say that we wanted to select all users with the username `bobby`. The query, in this case, would be:
+The same operators work with text and dates. Dates are written as text in the form `'YYYY-MM-DD'`, for example `joined_on >= '2026-04-01'`.
+
+## AND, OR and NOT
+
+`AND` returns rows where both conditions are true:
 
 ```sql
-SELECT username, email, active FROM users WHERE username='bobby';
+SELECT name, category, price FROM products WHERE category = 'Office' AND price < 30;
 ```
 
-The output would look like this:
-
-```
-+----------+---------------+--------+
-| username | email         | active |
-+----------+---------------+--------+
-| bobby    | b@devdojo.com |      1 |
-| bobby    | b@devdojo.com |      1 |
-+----------+---------------+--------+
+```text
+    name     | category | price 
+-------------+----------+-------
+ Desk Lamp   | Office   | 27.00
+ A5 Notebook | Office   |  4.50
+(2 rows)
 ```
 
-We are getting 2 entries back as we have 2 users in our database with the username `bobby`.
-
-## Operators
-
-In the example, we used the `=` operator, which checks if the result set matches the value that we are looking for.
-
-A list of popular operators are:
-
-* `!=` : Not equal operator
-* `>` : Greater than
-* `>=` : Greater than or equal operator
-* `<` : Less than operator
-* `<=` : Less than or equal operator
-
-For more information about other available operators, make sure to check the official documentation [here](https://dev.mysql.com/doc/refman/8.0/en/non-typed-operators.html).
-
-## AND keyword
-
-In some cases, you might want to specify multiple criteria. For example, you might want to get all users that are active, and the username matches a specific value. This could be achieved with the `AND` keyword.
-
-Syntax:
+`OR` returns rows where at least one condition is true:
 
 ```sql
-SELECT * FROM users WHERE username='bobby' AND active=true;
+SELECT name, city FROM customers WHERE city = 'Berlin' OR city = 'Tokyo';
 ```
 
-The result set would contain the data that matches both conditions. In our case, the output would be:
-
-```
-+----+----------+-------+----------+--------+---------------+
-| id | username | about | birthday | active | email         |
-+----+----------+-------+----------+--------+---------------+
-|  2 | bobby    | NULL  | NULL     |      1 | b@devdojo.com |
-|  5 | bobby    | NULL  | NULL     |      1 | b@devdojo.com |
-+----+----------+-------+----------+--------+---------------+
+```text
+    name     |  city  
+-------------+--------
+ Jonas Weber | Berlin
+ Kenji Sato  | Tokyo
+(2 rows)
 ```
 
-If we were to change the `AND` statement to `active=false`, we would not get any results back as none of the entries in our database match that condition:
+`NOT` reverses a condition:
 
 ```sql
-SELECT * FROM users WHERE username='bobby' AND active=false;
-```
-```
--- Output:
-Empty set (0.01 sec)
+SELECT name, category FROM products WHERE NOT (category = 'Electronics' OR category = 'Office');
 ```
 
-## OR keyword
+```text
+          name          | category 
+------------------------+----------
+ SQL Basics             | Books
+ PostgreSQL in Practice | Books
+(2 rows)
+```
 
-In some cases, you might want to specify multiple criteria. For example, you might want to get all users that are active, or their username matches a specific value. This could be achieved with the `OR` keyword.
+### Use parentheses when you mix AND and OR
 
-As with any other programming language, the main difference between `AND` and `OR` is that with `AND`, the result would only return the values that match the two conditions, and with `OR`, you would get a result that matches either of the conditions.
-
-For example, if we were to run the same query as above but change the `AND` to `OR`, we would get all users that have the username `bobby` and also all users that are not active:
+`AND` is evaluated before `OR`, the same way `*` comes before `+` in arithmetic. This query looks like it asks for Books or Office products over 100:
 
 ```sql
-SELECT * FROM users WHERE username='bobby' OR active=false;
+SELECT name, category, price FROM products WHERE category = 'Books' OR category = 'Office' AND price > 100;
 ```
 
-Output:
-
-```
-+----+----------+-------+----------+--------+---------------+
-| id | username | about | birthday | active | email         |
-+----+----------+-------+----------+--------+---------------+
-|  2 | bobby    | NULL  | NULL     |      1 | b@devdojo.com |
-|  3 | devdojo  | NULL  | NULL     |      0 | d@devdojo.com |
-|  5 | bobby    | NULL  | NULL     |      1 | b@devdojo.com |
-|  6 | devdojo  | NULL  | NULL     |      0 | d@devdojo.com |
-+----+----------+-------+----------+--------+---------------+
+```text
+          name          | category | price  
+------------------------+----------+--------
+ SQL Basics             | Books    |  24.99
+ PostgreSQL in Practice | Books    |  39.00
+ Ergonomic Chair        | Office   | 249.00
+(3 rows)
 ```
 
-## LIKE operator
-
-Unlike the `=` operator, the `LIKE` operator allows you to do wildcard matching similar to the `*` symbol in Linux.
-
-For example, if you wanted to get all users that have the `y` letter in them, you would run the following:
+PostgreSQL read it as "Books, or (Office and over 100)", so the cheap books are in the result. Parentheses make your meaning clear:
 
 ```sql
-SELECT * FROM users WHERE username LIKE '%y%';
+SELECT name, category, price FROM products WHERE (category = 'Books' OR category = 'Office') AND price > 100;
 ```
 
-Output
-
-```
-+----+----------+-------+----------+--------+---------------+
-| id | username | about | birthday | active | email         |
-+----+----------+-------+----------+--------+---------------+
-|  2 | bobby    | NULL  | NULL     |      1 | b@devdojo.com |
-|  4 | tony     | NULL  | NULL     |      1 | t@devdojo.com |
-+----+----------+-------+----------+--------+---------------+
+```text
+      name       | category | price  
+-----------------+----------+--------
+ Ergonomic Chair | Office   | 249.00
+(1 row)
 ```
 
-As you can see, we are getting only `tony` and `bobby` but not `devdojo` as there is no `y` in `devdojo`.
+Add parentheses every time you mix `AND` and `OR`, even when you know the rules. They make the query easier to read and harder to get wrong.
 
-This is quite handy when you are building some search functionality for your application.
+## IN
 
-# IN operator
-
-The `IN` operator allows you to provide a list expression and would return the results that match that list of values.
-
-For example, if you wanted to get all users that have the username `bobby` and `devdojo`, you could use the following:
+`IN` checks a value against a list. It is a shorter way to write several `OR` conditions on the same column:
 
 ```sql
-SELECT * FROM users WHERE username IN ('bobby', 'devdojo');
+SELECT name, city FROM customers WHERE city IN ('Madrid', 'Berlin', 'Tokyo');
 ```
 
-Output:
-
-```
-+----+----------+-------+----------+--------+---------------+
-| id | username | about | birthday | active | email         |
-+----+----------+-------+----------+--------+---------------+
-|  2 | bobby    | NULL  | NULL     |      1 | b@devdojo.com |
-|  3 | devdojo  | NULL  | NULL     |      0 | d@devdojo.com |
-|  5 | bobby    | NULL  | NULL     |      1 | b@devdojo.com |
-|  6 | devdojo  | NULL  | NULL     |      0 | d@devdojo.com |
-+----+----------+-------+----------+--------+---------------+
+```text
+     name     |  city  
+--------------+--------
+ Maria Garcia | Madrid
+ Jonas Weber  | Berlin
+ Kenji Sato   | Tokyo
+ Lucia Rossi  | Madrid
+(4 rows)
 ```
 
-This allows you to simplify your `WHERE` expression so that you don't have to add numerous `OR` statements.
+`NOT IN` returns the rows that do not match any value in the list.
 
-## IS operator
+## BETWEEN
 
-If you were to run `SELECT * FROM users WHERE about=NULL;` you would get an empty result set as the `=` operator can't be used to check for NULL values. Instead, you would need to use the `IS` operator instead.
-
-The `IS` operator is only used to check `NULL` values, and the syntax is the following:
+`BETWEEN` checks a range. Both ends are included, so `BETWEEN 25 AND 50` means `price >= 25 AND price <= 50`:
 
 ```sql
-SELECT * FROM users WHERE about IS NULL;
+SELECT name, price FROM products WHERE price BETWEEN 25 AND 50;
 ```
 
-If you wanted to get the results where the value is not NULL, you just need to change `IS` to `IS NOT`:
+```text
+          name          | price 
+------------------------+-------
+ PostgreSQL in Practice | 39.00
+ USB-C Hub              | 34.50
+ Desk Lamp              | 27.00
+ Monitor Stand          | 45.00
+(4 rows)
+```
 
+Be careful with `BETWEEN` on timestamps. `ordered_at BETWEEN '2026-03-01' AND '2026-03-31'` misses orders placed during the day on March 31, because `'2026-03-31'` means midnight at the start of that day. For a time range, use `>=` for the start and `<` for the day after the end:
 
 ```sql
-SELECT * FROM users WHERE about IS NOT NULL;
+SELECT id, ordered_at, status FROM orders WHERE ordered_at >= '2026-03-01' AND ordered_at < '2026-04-01';
 ```
 
-## BETWEEN operator
+```text
+ id |       ordered_at       |  status   
+----+------------------------+-----------
+  3 | 2026-03-01 09:30:00+00 | delivered
+  4 | 2026-03-12 18:45:00+00 | delivered
+  5 | 2026-03-20 11:00:00+00 | delivered
+(3 rows)
+```
 
-The `BETWEEN` operator allows to select value with a given range.The values can be numbers, text, or dates.
-BETWEEN operator is inclusive: begin and end values are included.  
+## Pattern matching with LIKE and ILIKE
 
-For Example if you want to select those user which have id between 3 and 6.
+`LIKE` matches text against a pattern with two wildcards:
+
+* `%` matches any number of characters, including none.
+* `_` matches exactly one character.
+
+Products whose name starts with M:
 
 ```sql
-SELECT * FROM users WHERE id BETWEEN 3 AND 6; 
+SELECT name FROM products WHERE name LIKE 'M%';
 ```
 
-Output:
-
-```
-+----+----------+-------+----------+--------+---------------+
-| id | username | about | birthday | active | email         |
-+----+----------+-------+----------+--------+---------------+
-|  3 | devdojo  | NULL  | NULL     |      0 | d@devdojo.com |
-|  5 | bobby    | NULL  | NULL     |      1 | b@devdojo.com |
-|  6 | devdojo  | NULL  | NULL     |      0 | d@devdojo.com |
-+----+----------+-------+----------+--------+---------------+
+```text
+        name         
+---------------------
+ Mechanical Keyboard
+ Monitor Stand
+(2 rows)
 ```
 
-## Conclusion
+Customers whose email has exactly three characters before the `@`:
 
-In this chapter, you've learned how to use the `WHERE` clause with different operators to get different type of results based on the parameters that you provide.
+```sql
+SELECT name, email FROM customers WHERE email LIKE '___@%';
+```
 
-In the next chapter, we will learn how to order the result set.
+```text
+  name   |      email      
+---------+-----------------
+ Sam Lee | sam@example.com
+(1 row)
+```
+
+`LIKE` is case sensitive in PostgreSQL. `'%Book%'` does not match "A5 Notebook", because of the capital B:
+
+```sql
+SELECT name FROM products WHERE name LIKE '%Book%';
+```
+
+```text
+ name 
+------
+(0 rows)
+```
+
+`ILIKE` works the same way but ignores case:
+
+```sql
+SELECT name FROM products WHERE name ILIKE '%book%';
+```
+
+```text
+    name     
+-------------
+ A5 Notebook
+(1 row)
+```
+
+> `ILIKE` is a PostgreSQL extension. In MySQL, `LIKE` is usually case insensitive already, because of the default collation.
+
+A pattern that starts with `%` cannot use a normal index, so it gets slow on large tables. For real search features, look at PostgreSQL [full text search](https://www.postgresql.org/docs/current/textsearch.html).
+
+## IS NULL and IS NOT NULL
+
+Emma Brown has no city. Her `city` is `NULL`. You might try to find her like this:
+
+```sql
+SELECT name, city FROM customers WHERE city = NULL;
+```
+
+```text
+ name | city 
+------+------
+(0 rows)
+```
+
+No rows. `NULL` means "unknown", and comparing anything with an unknown value gives an unknown result, not true. Even `NULL = NULL` is unknown. `WHERE` keeps only rows where the condition is true, so it drops rows where the result is unknown. To test for `NULL`, use `IS NULL`:
+
+```sql
+SELECT name, city FROM customers WHERE city IS NULL;
+```
+
+```text
+    name    | city 
+------------+------
+ Emma Brown | 
+(1 row)
+```
+
+`IS NOT NULL` returns the other seven customers. The same rule explains a common surprise: `WHERE city <> 'London'` returns five customers, not six, because Emma's unknown city is not "different from London" either.
+
+## Logical operators at a glance
+
+| Operator | True when |
+|----------|-----------|
+| `AND` | both conditions are true |
+| `OR` | at least one condition is true |
+| `NOT` | the condition is false |
+| `IN` | the value equals one of the values in a list |
+| `BETWEEN` | the value is inside a range, ends included |
+| `LIKE` / `ILIKE` | the text matches a pattern |
+| `IS NULL` | the value is `NULL` |
+| `EXISTS` | a subquery returns at least one row |
+| `ANY` | the comparison is true for at least one value from a subquery |
+| `ALL` | the comparison is true for every value from a subquery |
+
+`EXISTS`, `ANY` and `ALL` work with subqueries, which chapter 13 covers. The PostgreSQL documentation lists all [comparison operators](https://www.postgresql.org/docs/current/functions-comparison.html) and [pattern matching](https://www.postgresql.org/docs/current/functions-matching.html) options.
+
+## Summary
+
+* `WHERE` keeps the rows where the condition is true.
+* Combine conditions with `AND`, `OR` and `NOT`, and use parentheses when you mix them.
+* `IN`, `BETWEEN`, `LIKE` and `ILIKE` make common conditions shorter.
+* Use `IS NULL` and `IS NOT NULL` to find missing values. `= NULL` never matches.
+
+In the next chapter you will sort results with `ORDER BY` and summarize them with `GROUP BY`.

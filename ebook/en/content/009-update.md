@@ -1,106 +1,144 @@
 # UPDATE
 
-As the name suggests, whenever you have to update some data in your database, you would use the `UPDATE` statement.
+`UPDATE` changes values in rows that already exist. You choose the rows with the same `WHERE` clause you used with `SELECT`, and you set new values with `SET`.
 
-You can use the `UPDATE` statement to update multiple columns in a single table.
+The examples change the `shop` data and assume you start from the original sample data. To reset it, run `sample-db.sql` again.
 
-The syntax would look like this:
+## Update one row
 
-```sql
-UPDATE users SET username='bobbyiliev' WHERE id=1;
-```
-
-Rundown of the statement:
-
-* `UPDATE users`: First, we specify the `UPDATE` keyword followed by the table that we want to update.
-* `username='bobbyiliev'`: Then we specify the columns that we want to update and the new value that we want to set.
-* `WHERE id=1`: Finally, by using the `WHERE` clause, we specify which user should be updated. In our case, it is the user with ID 1.
-
-The most important thing that you need to keep in mind is that if you don't specify a `WHERE` clause, all of the entries inside the `users` table would be updated, and all users would have the `username` set to `bobbyiliev`.
-
-> Important: You need to be careful when you use the `UPDATE` statement without a `WHERE` clause as every single row will be updated.
-
-If you have been following along all of the user entries in our `users` table, it currently have no data in the `about` column:
-
-```
-+----+----------+-------+
-| id | username | about |
-+----+----------+-------+
-|  2 | bobby    | NULL  |
-|  3 | devdojo  | NULL  |
-|  4 | tony     | NULL  |
-|  5 | bobby    | NULL  |
-|  6 | devdojo  | NULL  |
-|  7 | tony     | NULL  |
-+----+----------+-------+
-```
-
-Let's go ahead and update this for all users and set the column value to `404 bio not found`, For example:
+Emma Brown has no city yet. First look at the row you want to change:
 
 ```sql
-UPDATE users SET about='404 bio not found';
+SELECT id, name, city FROM customers WHERE id = 6;
 ```
 
-The output would let you know how many rows have been affected by the query:
-
-```
-Query OK, 6 rows affected (0.02 sec)
-Rows matched: 6  Changed: 6  Warnings: 0
-```
-
-Now, if you were to run a select for all `users`, you would get the following result:
-
-```
-+----+----------+-------------------+
-| id | username | about             |
-+----+----------+-------------------+
-|  2 | bobby    | 404 bio not found |
-|  3 | devdojo  | 404 bio not found |
-|  4 | tony     | 404 bio not found |
-|  5 | bobby    | 404 bio not found |
-|  6 | devdojo  | 404 bio not found |
-|  7 | tony     | 404 bio not found |
-+----+----------+-------------------+
+```text
+ id |    name    | city 
+----+------------+------
+  6 | Emma Brown | 
+(1 row)
 ```
 
-Let's now say that we wanted to update the `about` column for the user with an id of 2. In this case, we need to specify a `WHERE` clause followed by the ID of the user that we want to update as follows:
+Then run `UPDATE` with the same `WHERE`:
 
 ```sql
-UPDATE users SET about='Hello World :)' WHERE id=2;
+UPDATE customers SET city = 'Dublin' WHERE id = 6;
 ```
 
-The output here should indicate that only 1 row was updated:
-
-```
-Query OK, 1 row affected (0.01 sec)
-Rows matched: 1  Changed: 1  Warnings: 0
+```text
+UPDATE 1
 ```
 
-Now, if you again run the `SELECT id, username, about FROM users` query, you would see that the user with `id` of 2 now has an updated `about` column data:
+psql tells you how many rows changed. If `WHERE` matches no rows, you see `UPDATE 0`, and that is not an error.
 
-```
-+----+----------+-------------------+
-| id | username | about             |
-+----+----------+-------------------+
-|  2 | bobby    | Hello World :)    |
-|  3 | devdojo  | 404 bio not found |
-|  4 | tony     | 404 bio not found |
-|  5 | bobby    | 404 bio not found |
-|  6 | devdojo  | 404 bio not found |
-|  7 | tony     | 404 bio not found |
-+----+----------+-------------------+
-```
+## Always use WHERE
 
-## Updating records using another table
+Without `WHERE`, `UPDATE` changes every row in the table, and there is no undo. Before you run an `UPDATE`, run a `SELECT` with the same `WHERE` and check that it returns the rows you expect, and only those. To change one row, use its primary key in `WHERE`, because a name may match more rows than you think.
 
-As we've seen in the previous section, you can insert multiple rows in your table using another table. You can use the same principle for the update command.
-
-To do that you simply have to list all needed table in the `update` section, then you have to explain which action you want to perform on the table, and then you need to link the table together.
-
-For example, if you want to update the `about` field in the `users` table using the content of the `about` field in the `prospect_users` table, you would do something like this:
+If you want a safety net, start a transaction with `BEGIN`. You can then check the result and undo it with `ROLLBACK`. Here the `WHERE` is missing by mistake:
 
 ```sql
-update users, prospect_users
-set users.about = prospect_users.about
-where prospect_users.username = users.username;
+BEGIN;
+UPDATE products SET price = 0;
+ROLLBACK;
 ```
+
+```text
+BEGIN
+UPDATE 10
+ROLLBACK
+```
+
+`UPDATE 10` shows that every product was changed, and `ROLLBACK` put the old prices back. Chapter 20 covers transactions.
+
+## Update several columns
+
+Separate the columns in `SET` with commas. The Monitor Stand (id 9) is back in stock at a new price:
+
+```sql
+UPDATE products SET price = 42.00, stock = 25 WHERE id = 9;
+```
+
+```text
+UPDATE 1
+```
+
+## Use the current value in an expression
+
+The new value can be calculated from the old one. When someone buys a Mechanical Keyboard, reduce its stock by one. `RETURNING` shows the row after the change, the same way it did for `INSERT`:
+
+```sql
+UPDATE products SET stock = stock - 1 WHERE id = 3 RETURNING name, stock;
+```
+
+```text
+        name         | stock 
+---------------------+-------
+ Mechanical Keyboard |    29
+(1 row)
+
+UPDATE 1
+```
+
+Raise the price of all books by 10 percent, rounded to cents:
+
+```sql
+UPDATE products SET price = ROUND(price * 1.10, 2) WHERE category = 'Books' RETURNING name, price;
+```
+
+```text
+          name          | price 
+------------------------+-------
+ SQL Basics             | 27.49
+ PostgreSQL in Practice | 42.90
+(2 rows)
+
+UPDATE 2
+```
+
+Constraints still apply. The `status` column of `orders` only accepts four values, so a typo fails:
+
+```sql
+UPDATE orders SET status = 'lost' WHERE id = 1;
+```
+
+```text
+ERROR:  new row for relation "orders" violates check constraint "orders_status_check"
+DETAIL:  Failing row contains (1, 1, 2026-02-03 10:15:00+00, lost).
+```
+
+## Update using another table
+
+Sometimes the rows to change depend on data in a different table. PostgreSQL lets you add a `FROM` clause to `UPDATE` and connect the tables in `WHERE`. This ships every pending order from a customer in Toronto:
+
+```sql
+UPDATE orders
+SET status = 'shipped'
+FROM customers
+WHERE orders.customer_id = customers.id
+  AND customers.city = 'Toronto'
+  AND orders.status = 'pending'
+RETURNING orders.id, orders.status;
+```
+
+```text
+ id | status  
+----+---------
+ 10 | shipped
+(1 row)
+
+UPDATE 1
+```
+
+Both tables have an `id` column, so you write `orders.id` and `customers.id` to say which one you mean. Chapter 11 explains how to connect tables in detail with `JOIN`.
+
+> MySQL writes this with a join instead: `UPDATE orders JOIN customers ON ... SET ...`.
+
+## Summary
+
+* `UPDATE table SET column = value WHERE condition` changes existing rows.
+* Without `WHERE`, every row changes. Run the same `WHERE` as a `SELECT` first.
+* `SET` can change several columns and can use the current values, as in `stock = stock - 1`.
+* `RETURNING` shows the changed rows, and `UPDATE ... FROM` uses data from another table.
+
+In the next chapter you will remove rows with `DELETE`.
