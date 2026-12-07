@@ -1,145 +1,211 @@
 # Basic Syntax
 
-In this chapter, we will go over the basic SQL syntax.
+This chapter is a quick tour of how SQL statements look: the words they are made of, how to quote values and names, and how to add comments. It ends with one short example of each of the four statements you will use most. Run the examples in the `shop` database.
 
-SQL statements are basically the 'commands' that you run against a specific database. Through the SQL statements, you are telling MySQL what you want it to do, for example, if you wanted to get the `username` of all of your users stored in the `users` table, you would run the following SQL statement:
+## The parts of a statement
 
-```sql
-SELECT username FROM users;
-```
-
-Rundown of the statement:
-
-* `SELECT`: First, we specify the `SELECT` keyword, which indicates that we want to select some data from the database. Other popular keywords are: `INSERT`, `UPDATE` and `DELETE`.
-* `username`: Then we specify which column we want to select.
-* `FROM users`: After that, we specify the table that we want to select the data from using the `FROM` keyword.
-* The semicolon `;` is highly recommended to put at the end. Standard SQL syntax requires it, but some "Database Management Systems' (DBMS)" are tolerant about it, but it's not worth the risk.
-
-If you run the above statement, you will get no results as the new `users` table that we've just created is empty.
-
-> As a good practice, all SQL keywords should be with uppercase, however, it would work just fine if you use lower case as well.
-
-Let's go ahead and cover the basic operations next.
-
-## INSERT
-
-To add data to your database, you would use the `INSERT` statement.
-
-Let's use the table that we created in the last chapter and insert 1 user into our `users` table:
+Here is a statement that lists the customers who live in London:
 
 ```sql
-INSERT INTO users (username, email, active)
-VALUES ('bobby', 'bobby@bobbyiliev.com', true);
+SELECT name, city FROM customers WHERE city = 'London';
 ```
 
-Rundown of the insert statement:
+```text
+    name     |  city  
+-------------+--------
+ Alex Doe    | London
+ Priya Patel | London
+(2 rows)
+```
 
-* `INSERT INTO`: first, we specify the `INSERT INTO` keyword, which tells MySQL that we want to insert data a table.
-* `users (username, email, active)`: then, we specify the table name `users` and the columns that we want to insert data into.
-* `VALUES`: then, we specify the values that we want to insert in. The order of attributes is the same as in `users (...)`.
+It has these parts:
 
-## SELECT
+- **Keywords** such as `SELECT`, `FROM` and `WHERE` are words that SQL defines. They tell the database what to do.
+- **Identifiers** such as `customers`, `name` and `city` are the names of tables and columns.
+- **Values** such as `'London'` are the data you compare with or store.
+- The **semicolon** `;` ends the statement.
 
-Once we've inserted that user, let's go ahead and retrieve the information.
-
-To retrieve information from your database, you could use the `SELECT` statement:
+Spaces and line breaks do not matter, so you can split a long statement over several lines:
 
 ```sql
-SELECT * FROM users;
+SELECT name, city
+FROM customers
+WHERE city = 'London';
 ```
 
-Output:
+In `psql`, nothing runs until you type the semicolon. If you forget it, the prompt changes to `shop-#` to show that `psql` is waiting for more. Type `;` and press Enter to run the statement.
 
-```
-+----+----------+-------+----------+--------+---------------+
-| id | username | about | birthday | active | email         |
-+----+----------+-------+----------+--------+---------------+
-|  1 | bobby    | NULL  | NULL     |      1 | bobby@b...com |
-+----+----------+-------+----------+--------+---------------+
-```
+## Upper and lower case
 
-We specify `*` right after the `SELECT` keyword, this means that we want to get all of the columns from the `users` table.
-
-If we wanted to retrieve only the `username` and the `email` columns instead, we would change the statement to:
+Keywords and unquoted identifiers are not case sensitive. PostgreSQL turns unquoted names into lower case, so this statement works too:
 
 ```sql
-SELECT username, email FROM users;
+select NAME, City from CUSTOMERS where city = 'Berlin';
 ```
 
-This will return all of the users, but as of the time being we have only 1:
-
-```
-+----------+----------------------+
-| username | email                |
-+----------+----------------------+
-| bobby    | bobby@bobbyiliev.com |
-+----------+----------------------+
+```text
+    name     |  city  
+-------------+--------
+ Jonas Weber | Berlin
+(1 row)
 ```
 
-## UPDATE
+This book follows a common style: keywords in UPPER CASE, and table and column names in lower case `snake_case`, such as `order_items` or `joined_on`. Values inside quotes are case sensitive: `'london'` does not match `'London'`.
 
-In order to modify data in your database, you could use the `UPDATE` statement.
+## Quotes
 
-The syntax would look like this:
+SQL uses two kinds of quotes, and they mean different things.
+
+**Single quotes** mark a string value. To put a single quote inside a string, write it twice:
 
 ```sql
-UPDATE users SET username='bobbyiliev' WHERE id=1;
+SELECT 'Kenji''s order' AS note;
 ```
 
-Rundown of the statement:
+```text
+     note      
+---------------
+ Kenji's order
+(1 row)
+```
 
-* `UPDATE users`: First, we specify the `UPDATE` keyword followed by the table that we want to update.
-* `SET username='bobbyiliev'`: Then we specify the columns that we want to update and the new value that we want to set.
-* `WHERE id=1`: Finally, by using the `WHERE` clause, we specify which user should be updated. In our case it is the user with ID 1.
-
-> NOTE: If we don't specify a `WHERE` clause, all of the entries inside the `users` table would be updated, and all users would have the `username` set to `bobbyiliev`. You need to be careful when you use the `UPDATE` statement without a `WHERE` clause, as every single row will be updated.
-
-We are going to cover `WHERE` more in-depth in the next few chapters.
-
-## DELETE
-
-As the name suggests, the `DELETE` statement would remove data from your database.
-
-The syntax is as follows:
+**Double quotes** mark an identifier. You need them only for names with spaces, capital letters or other special characters, for example to give a result column a readable name:
 
 ```sql
-DELETE FROM users WHERE id=1;
+SELECT name AS "Customer Name" FROM customers WHERE city = 'Madrid';
 ```
 
-Similar to the `UPDATE` statement, if you don't specify a `WHERE` clause, all of the entries from the table will be affected, meaning that all of your users will be deleted.
+```text
+ Customer Name 
+---------------
+ Maria Garcia
+ Lucia Rossi
+(2 rows)
+```
+
+A quoted identifier is case sensitive, so `"Name"` is not the same column as `name`:
+
+```sql
+SELECT "Name" FROM customers;
+```
+
+```text
+ERROR:  column "Name" does not exist
+LINE 1: SELECT "Name" FROM customers;
+               ^
+HINT:  Perhaps you meant to reference the column "customers.name".
+```
+
+A common beginner mistake is to put a string in double quotes. PostgreSQL then reads it as a column name:
+
+```sql
+SELECT name FROM customers WHERE city = "Berlin";
+```
+
+```text
+ERROR:  column "Berlin" does not exist
+LINE 1: SELECT name FROM customers WHERE city = "Berlin";
+                                                ^
+```
+
+> In MySQL, identifiers are quoted with backticks, such as `` `order items` ``, and double quotes are accepted for strings by default. In PostgreSQL and standard SQL, always use single quotes for strings.
 
 ## Comments
 
-In case that you are writing a larger SQL script, it might be helpful to add some comments so that later on, when you come back to the script, you would know what each line does.
-
-As with all programming languages, you can add comments in SQL as well.
-
-There are two types of comments:
-
-* Inline comments:
-
-To do so, you just need to add `--` before the text that you want to comment out:
+Comments are notes for people. The database ignores them. Two dashes `--` start a comment that runs to the end of the line:
 
 ```sql
-SELECT * FROM users; -- Get all users
+-- Customers who live in Berlin
+SELECT name, email FROM customers WHERE city = 'Berlin';
 ```
 
-* Multiple-line comments:
+```text
+    name     |       email       
+-------------+-------------------
+ Jonas Weber | jonas@example.com
+(1 row)
+```
 
-Similar to some other programming languages in order to comment multiple lines, you could wrap the text in `/*` `*/` as follows:
+`/*` and `*/` wrap a comment that can span several lines:
 
 ```sql
 /*
-Get all of the users
-from your database
+  Products that are out of stock.
+  Used by the weekly restock report.
 */
-SELECT * FROM users;
+SELECT name, stock FROM products WHERE stock = 0;
 ```
 
-You could write that in a `.sql` file and then run it later on, or execute the few lines directly.
+```text
+     name      | stock 
+---------------+-------
+ Monitor Stand |     0
+(1 row)
+```
 
-## Conclusion
+## The four main statements
 
-Those were some of the most common basic SQL statements.
+Most of your work with data uses four statements. Each one has its own chapter, so this section only shows what they look like.
 
-In the next chapters, we are going to go over each of the above statements more in-depth.
+`SELECT` reads data (chapter 5):
+
+```sql
+SELECT name, price FROM products WHERE category = 'Books';
+```
+
+```text
+          name          | price 
+------------------------+-------
+ SQL Basics             | 24.99
+ PostgreSQL in Practice | 39.00
+(2 rows)
+```
+
+`INSERT` adds new rows (chapter 8):
+
+```sql
+INSERT INTO customers (name, email, city)
+VALUES ('Nora Kim', 'nora@example.com', 'Seoul');
+```
+
+```text
+INSERT 0 1
+```
+
+`UPDATE` changes existing rows (chapter 9):
+
+```sql
+UPDATE customers SET city = 'Busan' WHERE email = 'nora@example.com';
+```
+
+```text
+UPDATE 1
+```
+
+`DELETE` removes rows (chapter 10):
+
+```sql
+DELETE FROM customers WHERE email = 'nora@example.com';
+```
+
+```text
+DELETE 1
+```
+
+The number after `UPDATE` and `DELETE` is how many rows changed. Without a `WHERE` clause, `UPDATE` and `DELETE` change every row in the table, so always check the `WHERE` part before you run them. After this example the `shop` data is back to how it was. If you ever change it by mistake, run `sample-db.sql` again to reset it.
+
+## Command categories
+
+SQL statements are often grouped into five categories. The names come up in documentation and job interviews, so they are good to know:
+
+| Category | Stands for | What it does | Examples |
+|----------|-----------|--------------|----------|
+| DDL | Data Definition Language | Creates and changes database objects | `CREATE TABLE`, `ALTER TABLE`, `DROP TABLE`, `TRUNCATE` |
+| DML | Data Manipulation Language | Changes the data in tables | `INSERT`, `UPDATE`, `DELETE` |
+| DQL | Data Query Language | Reads data | `SELECT` |
+| DCL | Data Control Language | Controls who can do what | `GRANT`, `REVOKE` |
+| TCL | Transaction Control Language | Groups changes into transactions | `BEGIN`, `COMMIT`, `ROLLBACK`, `SAVEPOINT` |
+
+Some books put `SELECT` under DML. You met the DDL statements in the previous chapter. DCL and TCL have their own chapters near the end of the book. The [SQL commands reference](https://www.postgresql.org/docs/current/sql-commands.html) lists every statement PostgreSQL supports.
+
+You now know how SQL statements are built. The next chapter looks at `SELECT` in detail.

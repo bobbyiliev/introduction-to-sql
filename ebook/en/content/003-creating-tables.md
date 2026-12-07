@@ -1,330 +1,388 @@
 # Tables
 
-Before we get started with SQL, let's learn how to create tables and columns.
+Tables hold all the data in a relational database. In this chapter you create tables, add rules that keep the data correct, connect tables with keys, and change or remove tables later.
 
-As an example, we are going to create a `users` table with the following columns:
+## A database to practice in
 
-* `id` - this is going to be the primary key of the table and would be the unique identifier of each user.
-* `username` - this column would hold the username of our users.
-* `name` - here, we will store the full name of users.
-* `status` - here, we will store the status of a user, which would indicate if a user is active or not.
+Use a separate database for the examples in this chapter, so the `shop` data stays as it is. In `psql`, run:
 
-You need to specify the data type of each column.
+```sql
+CREATE DATABASE demo;
+```
 
-In our case it would be like this:
+```text
+CREATE DATABASE
+```
 
-* `id` - Integer
-* `username` - Varchar
-* `name` - Varchar
-* `status` - Number
+Then connect to it:
+
+```sql
+\c demo
+```
+
+```text
+You are now connected to database "demo" as user "postgres".
+```
 
 ## Data types
 
-The most common data types that you would come across are:
+Every column has a data type. The type decides what values the column accepts and how PostgreSQL compares and sorts them. These types cover most needs:
 
-* `CHAR`(size): Fixed-length character string with a maximum length of 255 bytes.
-* `VARCHAR`(size):  Variable-length character string. Max size is specified in parenthesis.
-* `TEXT`(size): A string with a maximum length of 65,535 bytes.
-* `INTEGER`(size) or `INT`(size): A medium integer.
-* `BOOLEAN` or `BOOL`: Holds a true or false value.
-* `DATE`: Holds a date.
+| Type | Holds | Example value |
+|------|-------|---------------|
+| `integer` | Whole numbers up to about 2.1 billion | `42` |
+| `bigint` | Larger whole numbers | `9000000000` |
+| `numeric(p, s)` | Exact decimal numbers, `p` digits with `s` after the point. Use it for money | `149.00` |
+| `text` | Text of any length | `'Alex Doe'` |
+| `varchar(n)` | Text of at most `n` characters | `'UK'` |
+| `boolean` | `true` or `false` | `true` |
+| `date` | A calendar date | `'2026-06-01'` |
+| `timestamptz` | A date and time, with time zone | `'2026-06-01 10:15:00+00'` |
 
-Let's have the following users table as an example:
+In PostgreSQL, `text` and `varchar(n)` are equally fast. Use `text` unless you want the database to enforce a maximum length. Avoid `real` and `double precision` for money, because they store approximate values. The [data types documentation](https://www.postgresql.org/docs/current/datatype.html) lists all the others.
 
-* `id`: We would want to set the ID to `INT`.
-* `name`: The name should fit in a `VARCHAR` column.
-* `about`: As the about section could be longer, we could set the column data type to `TEXT`.
-* `birthday`: For the birthday column of the user, we could use `DATE`.
+## Creating a table
 
-For more information on all data types available, make sure to check out the official documentation [here](https://dev.mysql.com/doc/refman/8.0/en/data-types.html).
-
-## Creating a database
-
-As we briefly covered in the previous chapter, before you could create tables, you would need to create a database by running the following:
-
-* First access MySQL:
-
-```
-mysql -u root -p
-```
-
-* Then create a database called `demo_db`:
+`CREATE TABLE` takes the table name and a list of columns, each with its type:
 
 ```sql
-CREATE DATABASE demo_db;
-```
-
-> Note: the database name needs to be unique, if you already have a database named `demo_db` you would receive an error that the database already exists.
-
-You can consider this database as the container where we would create all of the tables in.
-
-Once you've created the database, you need to switch to that database:
-
-```sql
-USE demo_db;
-```
-
-You can think of this as accessing a directory in Linux with the `cd` command. With `USE`, we switch to a specific database.
-
-Alternatively, if you do not want to 'switch' to the specific database, you would need to specify the so-called fully qualified table name. For example, if you had a `users` table in the `demo_db`, and you wanted to select all of the entries from that table, you could use one of the following two approaches:
-
-* Switch to the `demo_db` first and then run a select statement:
-
-```sql
-USE demo_db;
-SELECT username FROM users;
-```
-
-* Alternatively, rather than using the `USE` command first, specify the database name followed by the table name separated with a  dot: `db_name.table_name`:
-
-```sql
-SELECT username FROM demo_db.users;
-```
-
-We are going to cover the `SELECT` statement more in-depth in the following chapters.
-
-## Creating tables
-
-In order to create a table, you need to use the `CREATE TABLE` statement followed by the columns that you want to have in that table and their data type.
-
-Let's say that we wanted to create a `users` table with the following columns:
-
-* `id`: An integer value
-* `username`: A varchar value
-* `about`: A text type
-* `birthday`: Date
-* `active`: True or false
-
-The query that we would need to run to create that table would be:
-
-```sql
-CREATE TABLE users
-(
-    id INT,
-    username VARCHAR(255),
-    about TEXT,
-    birthday DATE,
-    active BOOL
+CREATE TABLE suppliers (
+    id      integer,
+    name    text,
+    email   varchar(255),
+    country text,
+    active  boolean
 );
 ```
 
-> Note: You need to select a database first with the `USE` command as mentioned above. Otherwise you will get the following error: `ERROR 1046 (3D000): No database selected.
+```text
+CREATE TABLE
+```
 
-To list the available tables, you could run the following command:
+Check that the table exists with `\dt`:
 
 ```sql
-SHOW TABLES;
+\dt
 ```
 
-Output:
-
-```
-+-------------------+
-| Tables_in_demo_db |
-+-------------------+
-| users             |
-+-------------------+
+```text
+            List of tables
+ Schema |   Name    | Type  |  Owner   
+--------+-----------+-------+----------
+ public | suppliers | table | postgres
+(1 row)
 ```
 
-### Creating a new table from an existing table
-
-You can create a new table from an existing table by using the `CREATE TABLE AS` statement.
-
-Let's test that by creating a new table from the table `users` which we created earlier.
+This table works, but it accepts anything: a supplier with no name, two suppliers with the same `id`, or a duplicate email. Drop it so you can create a better version:
 
 ```sql
-CREATE TABLE users2 AS
-(
-    SELECT * FROM users
-);
-
+DROP TABLE suppliers;
 ```
 
-The output that you would get would be:
-```
-Query OK, 0 rows affected (0.07 sec)
-Records: 0  Duplicates: 0  Warnings: 0
+```text
+DROP TABLE
 ```
 
->Note: When creating a table in this way, the new table will be populated with the records from the existing table (based on the SELECT Statement)
+## Constraints
 
-## Rename tables
-
-You can rename a table by using `ALTER TABLE` statement.
-
-Let's change name of user2 table to user3
-```sql
-ALTER TABLE user2 RENAME TO user3 
-```
-
-## Dropping tables
-
-You can drop or delete tables by using the `DROP TABLE` statement.
-
-Let's test that and drop the table that we've just created:
+Constraints are rules that the database checks on every change. If a row breaks a rule, PostgreSQL rejects it with an error. Here is the same table with constraints:
 
 ```sql
-DROP TABLE users;
-```
-
-The output that you would get would be:
-
-```
-Query OK, 0 rows affected (0.03 sec)
-```
-
-And now, if you were to run the `SHOW TABLES;` query again, you would get the following output:
-
-```
-Empty set (0.00 sec)
-```
-
-## Allowing NULL values
-
-By default, each column in your table can hold NULL values. In case that you don't wanted to allow NULL values for some of the columns in a specific table, you need to specify this during the table creation or later on change the table to allow that.
-
-For example, let's say that we want the `username` column to be a required one, we would need to alter the table create statement and include `NOT NULL` right next to the `username` column like this:
-
-```sql
-CREATE TABLE users
-(
-    id INT,
-    username VARCHAR(255) NOT NULL,
-    about TEXT,
-    birthday DATE,
-    active BOOL
+CREATE TABLE suppliers (
+    id         integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    name       text NOT NULL,
+    email      varchar(255) UNIQUE,
+    country    text NOT NULL DEFAULT 'UK',
+    rating     integer CHECK (rating BETWEEN 1 AND 5),
+    active     boolean NOT NULL DEFAULT true,
+    created_at timestamptz NOT NULL DEFAULT now()
 );
 ```
 
-That way, when you try to add a new user, MySQL will let you know that the `username` column is required.
+```text
+CREATE TABLE
+```
 
-## Specifying a primary key
+- `GENERATED ALWAYS AS IDENTITY`: PostgreSQL fills in `id` with the next number (1, 2, 3, ...).
+- `PRIMARY KEY`: `id` identifies each row. It must be unique and cannot be empty.
+- `NOT NULL`: the column must have a value.
+- `UNIQUE`: no two rows can have the same value. `NULL` values do not count as duplicates.
+- `DEFAULT`: the value to use when an insert does not give one.
+- `CHECK`: a condition every row must meet.
 
-The primary key column, which in our case is the `id` column, is a unique identifier for our users.
-
-We want the `id` column to be unique, and also, whenever we add new users, we want the ID of the user to autoincrement for each new user.
-
-This can be achieved with a primary key and `AUTO_INCREMENT`. The primary key column needs to be `NOT NULL` as well.
-
-If we were to alter the table creation statement, it would look like this:
+Add a supplier. The `INSERT` statement has its own chapter later. For now, note that it leaves out `id`, `country`, `active` and `created_at`:
 
 ```sql
-CREATE TABLE users
-(
-    id INT PRIMARY KEY AUTO_INCREMENT,
-    username VARCHAR(255) NOT NULL,
-    about TEXT,
-    birthday DATE,
-    active BOOL
+INSERT INTO suppliers (name, email, rating)
+VALUES ('Paper Mill Ltd', 'sales@papermill.example.com', 4);
+```
+
+```text
+INSERT 0 1
+```
+
+```sql
+SELECT id, name, country, rating, active FROM suppliers;
+```
+
+```text
+ id |      name      | country | rating | active 
+----+----------------+---------+--------+--------
+  1 | Paper Mill Ltd | UK      |      4 | t
+(1 row)
+```
+
+PostgreSQL generated the `id` and used the defaults. Now try to break the rules. A supplier without a name:
+
+```sql
+INSERT INTO suppliers (email) VALUES ('info@example.com');
+```
+
+```text
+ERROR:  null value in column "name" of relation "suppliers" violates not-null constraint
+DETAIL:  Failing row contains (2, null, info@example.com, UK, null, t, 2026-12-07 11:05:47.305611+00).
+```
+
+An email that is already used:
+
+```sql
+INSERT INTO suppliers (name, email) VALUES ('Copy Cat', 'sales@papermill.example.com');
+```
+
+```text
+ERROR:  duplicate key value violates unique constraint "suppliers_email_key"
+DETAIL:  Key (email)=(sales@papermill.example.com) already exists.
+```
+
+A rating outside 1 to 5:
+
+```sql
+INSERT INTO suppliers (name, rating) VALUES ('Bad Rating Inc', 9);
+```
+
+```text
+ERROR:  new row for relation "suppliers" violates check constraint "suppliers_rating_check"
+DETAIL:  Failing row contains (4, Bad Rating Inc, null, UK, 9, t, 2026-12-07 11:05:47.305815+00).
+```
+
+With `GENERATED ALWAYS`, you cannot set `id` yourself either:
+
+```sql
+INSERT INTO suppliers (id, name) VALUES (100, 'Manual Id');
+```
+
+```text
+ERROR:  cannot insert a non-DEFAULT value into column "id"
+DETAIL:  Column "id" is an identity column defined as GENERATED ALWAYS.
+HINT:  Use OVERRIDING SYSTEM VALUE to override.
+```
+
+> In MySQL, you write `id INT AUTO_INCREMENT PRIMARY KEY` instead. Older PostgreSQL code uses `serial`. Identity columns are the standard SQL way and the one to use in new tables.
+
+## Keys
+
+Keys are the columns that identify rows and link tables together.
+
+### Primary key
+
+A **primary key** is the column, or set of columns, that identifies each row. Its values are unique and never `NULL`, and a table has at most one primary key. A generated number such as `suppliers.id` is a good choice, because it never changes, even when a supplier changes its name or email.
+
+### Unique (candidate) keys
+
+Other columns can also identify a row. In `customers`, no two people share an email, so `email` could have been the primary key. Columns like this are called **candidate keys**. You pick one as the primary key and mark the others `UNIQUE`, as `suppliers.email` is above.
+
+### Foreign key
+
+A **foreign key** is a column that points to the primary key of another table. The database only accepts values that exist in the other table. Create a `deliveries` table where each delivery belongs to a supplier:
+
+```sql
+CREATE TABLE deliveries (
+    id           integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    supplier_id  integer NOT NULL REFERENCES suppliers (id),
+    delivered_on date NOT NULL,
+    boxes        integer NOT NULL CHECK (boxes > 0)
 );
 ```
 
-## Index Optimization for Database Queries
+```text
+CREATE TABLE
+```
 
-In database management, establishing a PRIMARY KEY for tables is fundamental. Using our previous example, the `id` column serves as this primary key. However, as the volume of data grows, searching by attributes other than the primary key, like the `date of birth`, can become increasingly slow. To optimize such queries, you can introduce an INDEX on specific columns.
-
-Consider the `birthday` column. To enhance the speed of queries focused on this column, an INDEX can be pivotal:
+A delivery from supplier 1 works. A delivery from supplier 42, which does not exist, fails:
 
 ```sql
-CREATE INDEX birthday_idx ON users(birthday);
+INSERT INTO deliveries (supplier_id, delivered_on, boxes) VALUES (1, '2026-06-01', 12);
 ```
 
-> **_Tip:_** For queries spanning multiple fields, you have the option to create a composite index incorporating all the relevant fields. Let's say, for example, you want to index both the `birthday` and `active` columns.
-
-The order in which you list the fields in a composite index matters. For instance, given that the `active` column might have limited unique values (e.g., true or false) compared to the `birthday` column, the sequence of fields in the index can influence efficiency. Designing the index like this:
+```text
+INSERT 0 1
+```
 
 ```sql
-CREATE INDEX users_multi_idx ON users(active, birthday);
+INSERT INTO deliveries (supplier_id, delivered_on, boxes) VALUES (42, '2026-06-02', 3);
 ```
 
-May not be as efficient as:
+```text
+ERROR:  insert or update on table "deliveries" violates foreign key constraint "deliveries_supplier_id_fkey"
+DETAIL:  Key (supplier_id)=(42) is not present in table "suppliers".
+```
+
+A table can have many foreign keys. This rule is called referential integrity: every reference points to a row that exists.
+
+### Composite key
+
+A key can span more than one column. In the `shop` database, `order_items` uses `PRIMARY KEY (order_id, product_id)`. The same product can appear in many orders, and an order can have many products, but each product appears only once per order.
+
+### Keys in the shop database
+
+`sample-db.sql` uses all of these ideas. Connect to `shop` and look at the `orders` table:
 
 ```sql
-CREATE INDEX users_multi_idx ON users(birthday, active);
+\c shop
+\d orders
 ```
 
-Placing `birthday` first in the index ensures a quicker reduction in potential matches, optimizing the server's data manipulation process.
+```text
+You are now connected to database "shop" as user "postgres".
+                                    Table "public.orders"
+   Column    |           Type           | Collation | Nullable |           Default            
+-------------+--------------------------+-----------+----------+------------------------------
+ id          | integer                  |           | not null | generated always as identity
+ customer_id | integer                  |           | not null | 
+ ordered_at  | timestamp with time zone |           | not null | now()
+ status      | text                     |           | not null | 'pending'::text
+Indexes:
+    "orders_pkey" PRIMARY KEY, btree (id)
+Check constraints:
+    "orders_status_check" CHECK (status = ANY (ARRAY['pending'::text, 'shipped'::text, 'delivered'::text, 'cancelled'::text]))
+Foreign-key constraints:
+    "orders_customer_id_fkey" FOREIGN KEY (customer_id) REFERENCES customers(id)
+Referenced by:
+    TABLE "order_items" CONSTRAINT "order_items_order_id_fkey" FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE
+```
 
-## Updating tables
-
-In the above example, we created a new table and then dropped it as it was empty. However, in a real-life scenario, this would really be the case.
-
-So whenever you need to add or remove a new column from a specific table, you would need to use the `ALTER TABLE` statement.
-
-Let's say that we wanted to add an `email` column with type varchar to our `users` table.
-
-The syntax would be:
+You can see the identity primary key, the `CHECK` that limits `status` to four values, the foreign key to `customers`, and the foreign key from `order_items` that points back to `orders`. Go back to the practice database before you continue:
 
 ```sql
-ALTER TABLE users ADD email VARCHAR(255);
+\c demo
 ```
 
-After that, if you were to describe the table, you would see the new column:
+```text
+You are now connected to database "demo" as user "postgres".
+```
+
+PostgreSQL creates an index for every primary key and unique constraint, as the `Indexes:` section shows. Indexes make lookups fast, and they have their own chapter later in the book.
+
+## Changing a table
+
+`ALTER TABLE` changes an existing table without losing its data. Add a column, rename one, change a type, and drop a column:
 
 ```sql
-DESCRIBE users;
+ALTER TABLE suppliers ADD COLUMN phone text;
+ALTER TABLE suppliers RENAME COLUMN country TO country_code;
+ALTER TABLE suppliers ALTER COLUMN name TYPE varchar(100);
+ALTER TABLE suppliers DROP COLUMN phone;
 ```
 
-Output:
-
-```
-+----------+--------------+------+-----+---------+
-| Field    | Type         | Null | Key | Default |
-+----------+--------------+------+-----+---------+
-| id       | int          | NO   | PRI | NULL    |
-| username | varchar(255) | NO   |     | NULL    |
-| about    | text         | YES  |     | NULL    |
-| birthday | date         | YES  |     | NULL    |
-| active   | tinyint(1)   | YES  |     | NULL    |
-| email    | varchar(255) | YES  |     | NULL    |
-+----------+--------------+------+-----+---------+
-```
-
-If you wanted to drop a specific column, the syntax would be:
+Each statement prints `ALTER TABLE`. Dropping a column deletes its data for good. Changing a type works only when the existing values fit the new type. Check the result:
 
 ```sql
-ALTER TABLE table_name DROP COLUMN column_name;
+\d suppliers
 ```
 
-> Note: Keep in mind that this is a permanent change, and if you have any critical data in the specific column, it would be deleted instantly.
+```text
+                                   Table "public.suppliers"
+    Column    |           Type           | Collation | Nullable |           Default            
+--------------+--------------------------+-----------+----------+------------------------------
+ id           | integer                  |           | not null | generated always as identity
+ name         | character varying(100)   |           | not null | 
+ email        | character varying(255)   |           |          | 
+ country_code | text                     |           | not null | 'UK'::text
+ rating       | integer                  |           |          | 
+ active       | boolean                  |           | not null | true
+ created_at   | timestamp with time zone |           | not null | now()
+Indexes:
+    "suppliers_pkey" PRIMARY KEY, btree (id)
+    "suppliers_email_key" UNIQUE CONSTRAINT, btree (email)
+Check constraints:
+    "suppliers_rating_check" CHECK (rating >= 1 AND rating <= 5)
+Referenced by:
+    TABLE "deliveries" CONSTRAINT "deliveries_supplier_id_fkey" FOREIGN KEY (supplier_id) REFERENCES suppliers(id)
+```
 
-You can use the `ALTER TABLE` statement to also change the data type of a specific column. For example, you could change the `about` column from `TEXT` to `LONGTEXT` type, which could hold longer strings.
-
-> Note: Important thing to keep in mind is that if a specific table already holds a particular type of data value like an integer, you can't alter it to varchar, for example. Only if the column does not contain any values, then you could make the change.
-
-
-## Truncate table
-
-The `TRUNCATE TABLE` command is used to **delete all of the data** from an existing table, but not the table itself.
-
-* Syntax of Truncate table:
+To rename the whole table:
 
 ```sql
-TRUNCATE TABLE table_name;
+ALTER TABLE suppliers RENAME TO vendors;
 ```
 
-* Example:
-
-Consider a Sellers table having the following records:
-
-```
-+----+----------+-----+-----------+----------+
-| ID | NAME     |Items| CITY      | SALARY   |
-+----+----------+-----+-----------+----------+
-|  1 | Shivam   |  34 | Ahmedabad |  2000.00 |
-|  2 | Ajay     |  22 | Delhi     |  4400.00 |
-|  3 | Kaushik  |  28 | Kota      |  2000.00 |
-|  4 | Chaitali |  25 | Mumbai    |  6600.00 |
-|  5 | Hardik   |  26 | Bhopal    |  8100.00 |
-|  6 | Maria    |  23 | MP        |  4200.00 |
-|  7 | Muffy    |  29 | Indore    |  9000.00 |
-+----+----------+-----+-----------+----------+
+```text
+ALTER TABLE
 ```
 
-Following is the example of a Truncate command:
+## Creating a table from a query
+
+`CREATE TABLE ... AS` creates a new table from the result of a query, with the same columns and a copy of the rows. It does not copy constraints or defaults.
 
 ```sql
-TRUNCATE TABLE Sellers;
+CREATE TABLE vendors_copy AS SELECT * FROM vendors;
 ```
 
-After that if you do a `COUNT(*)` on that table you would see that the table is completely empty.
+```text
+SELECT 1
+```
+
+`SELECT 1` means that one row was copied.
+
+## Emptying and removing tables
+
+`TRUNCATE` deletes all rows from a table but keeps the table:
+
+```sql
+TRUNCATE deliveries;
+```
+
+```text
+TRUNCATE TABLE
+```
+
+`DROP TABLE` removes the table and all its data. PostgreSQL does not let you drop a table that another table's foreign key points to:
+
+```sql
+DROP TABLE vendors;
+```
+
+```text
+ERROR:  cannot drop table vendors because other objects depend on it
+DETAIL:  constraint deliveries_supplier_id_fkey on table deliveries depends on table vendors
+HINT:  Use DROP ... CASCADE to drop the dependent objects too.
+```
+
+Drop the table that holds the foreign key first:
+
+```sql
+DROP TABLE deliveries;
+DROP TABLE vendors;
+```
+
+`IF EXISTS` avoids an error when the table is already gone, which is useful in scripts such as `sample-db.sql`:
+
+```sql
+DROP TABLE IF EXISTS vendors;
+```
+
+```text
+NOTICE:  table "vendors" does not exist, skipping
+DROP TABLE
+```
+
+There is no undo for `TRUNCATE` and `DROP TABLE` once they are committed, so check the table name before you press Enter.
+
+## Summary
+
+- `CREATE TABLE` defines columns and their types. Use `GENERATED ALWAYS AS IDENTITY` for generated ids.
+- Constraints (`PRIMARY KEY`, `NOT NULL`, `UNIQUE`, `DEFAULT`, `CHECK`, `REFERENCES`) let the database reject bad data.
+- A primary key identifies a row, a foreign key points to a row in another table, and a composite key uses more than one column.
+- `ALTER TABLE` changes a table, `TRUNCATE` empties it, and `DROP TABLE` removes it.
+
+For every option, see the [CREATE TABLE](https://www.postgresql.org/docs/current/sql-createtable.html) and [constraints](https://www.postgresql.org/docs/current/ddl-constraints.html) documentation. The next chapter looks at the general shape of SQL statements.
