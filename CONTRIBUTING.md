@@ -41,17 +41,19 @@ For example if you are adding a Bulgarian translation copy the `./ebook/en` fold
 For English:
 [`ebook/en/export`](./ebook/en/export)
 
-Pdf version of 'Introduction to SQL' guide is located within the [`export`](./ebook/en/export) directory in both theme for the specific language.
+The PDF (light and dark theme) and EPUB versions of the 'Introduction to SQL' guide are in the [`export`](./ebook/en/export) directory. They are rebuilt automatically after every merge.
 
 For example if you are adding a Bulgarian translation then `./ebook/bg/export`, will contain pdf version of book in both theme present in Bulgarian.
 
-### PDF Generation
+### Building the eBook
 
-The project uses [Ibis](https://github.com/themsaid/ibis/) developed by [Mohamed Said](https://github.com/themsaid).
+The eBook is built with [Ibis Next](https://github.com/Hi-Folks/ibis-next). See the [Build the eBook](README.md#build-the-ebook) section of the README for the steps.
 
-Make sure to follow the steps on how to get Ibis installed and how to use it here:
+### Writing chapters
 
-[Getting started with Ibis](https://github.com/themsaid/ibis/#installation)
+- Every example uses the sample database in [`sample-db.sql`](sample-db.sql). Run each query on a current PostgreSQL version and paste the real output.
+- Use `sql` code blocks for queries, `bash` for shell commands, and `text` for output.
+- Write in plain English with short sentences, so readers whose first language is not English can follow. Avoid emoji.
 
 ## Issue Creation
 
