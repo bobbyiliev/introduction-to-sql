@@ -1,0 +1,32 @@
+{
+  "front": "../cover/cover.html",
+  "accent": "#4c9be8",
+  "front_replace": {
+    "OPEN-SOURCE EBOOK": "OPEN-SOURCE BOOK"
+  },
+  "spine": [
+    "Introduction to",
+    "SQL"
+  ],
+  "author": "Bobby Iliev",
+  "website": "bobbyiliev.com",
+  "headline": [
+    "Ask your data",
+    "real questions."
+  ],
+  "blurb": [
+    "This book teaches you SQL with PostgreSQL. You learn how to create tables, add and change data, and write queries that answer real questions, from a simple SELECT to joins, subqueries and window functions.",
+    "You do not need any experience with databases. Every chapter uses the same small sample database of an online shop, so you can run each example yourself."
+  ],
+  "learn": [
+    "Tables and basic queries",
+    "Sorting and grouping",
+    "Inserting and updating data",
+    "Joins and subqueries",
+    "Views and window functions",
+    "Indexes and transactions",
+    "Users and permissions",
+    "Backups with pg_dump"
+  ],
+  "author_bio": "Bobby Iliev has worked as a Linux DevOps Engineer since 2014. A Linux lover and a supporter of open source, he shares what he learns at bobbyiliev.com."
+}
